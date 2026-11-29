@@ -1,38 +1,70 @@
-# 03. Flow Sử Dụng & Kiến Trúc Luồng Hệ Thống — CoGrade.vn
+# 03. Flow Sử Dụng & Kiến Trúc Luồng Hệ Thống — CoGrade.vn (V2)
 
-Tài liệu này mô tả chi tiết **5 luồng nghiệp vụ và luồng kỹ thuật trọng tâm** của nền tảng **CoGrade.vn**, giúp đội ngũ phát triển, kiểm thử và vận hành nắm rõ hành trình từng vai trò từ đầu đến cuối.
+Tài liệu này mô tả chi tiết **6 luồng nghiệp vụ và luồng kỹ thuật trọng tâm** theo kiến trúc **V2 (Quản lý Lớp & Tài khoản Học sinh do Giáo viên tạo + Gói Lớp Plus/Pro)** của nền tảng **CoGrade.vn**.
 
 ---
 
-## 1. Luồng Tổng Thể End-to-End (Giáo viên ➔ Học sinh ➔ AI ➔ Phụ huynh)
+## 1. Luồng Tổng Thể End-to-End V2 (Quản Lý Lớp ➔ Tài Khoản Học Sinh ➔ Chấm AI ➔ Thống Kê & Zalo)
 
 ```mermaid
 flowchart TD
-    A["1. Giáo viên truy cập CoGrade.vn<br/>Bấm 'Dành cho Giáo viên' / Đăng nhập"] --> B["2. Thiết lập Thương hiệu Lớp<br/>(Tên lớp, Màu thương hiệu White-label)"]
-    B --> C["3. Tạo Đề bài IELTS Task 1 / Task 2<br/>Hệ thống sinh link /exam/share_slug"]
-    C --> D["4. Giáo viên gửi link /exam/slug<br/>vào nhóm Zalo lớp học"]
-    D --> E["5. Học sinh bấm link (không cần tài khoản)<br/>Nhập họ tên -> Bắt đầu làm bài"]
+    A["1. Giáo viên đăng ký / đăng nhập (/login)<br/>(Free: tối đa 10 lớp + 15 lượt AI)"] --> B["2. Tạo Lớp học mới (/dashboard/classes)<br/>Kiểm tra Quota: <=10 lớp Free | 11+ cần Plus/Pro"]
+    B --> C["3. Thêm Học sinh vào Lớp<br/>Hệ thống tự tạo tài khoản riêng cho từng em"]
+    C --> D["4. Copy Thẻ Tài Khoản gửi Zalo cho Học sinh<br/>& Giao đề IELTS cho Lớp (/exam/share_slug)"]
+    D --> E["5. Học sinh đăng nhập tài khoản của mình<br/>Xem đề trong /student/dashboard hoặc /exam/slug"]
     E --> F{"Hình thức nộp bài?"}
     F -- "Gõ máy trực tiếp" --> G["Gõ bài trên trình soạn thảo chống Paste<br/>& tắt Spellcheck/Grammarly"]
     F -- "Viết tay trên giấy" --> H["Tải ảnh chụp vở (<= 5MB)<br/>Agent 1 OCR đọc chữ nguyên văn"]
     G --> I["6. Học sinh bấm Nộp Bài Chính Thức"]
     H --> I
-    I --> J["7. Server lưu bài SUBMITTED trước<br/>-> Trừ 1 credit nguyên tử -> Chấm nháp 4 Agents"]
-    J --> K["8. Bài nộp xuất hiện ngay đầu /dashboard<br/>của Giáo viên"]
+    I --> J["7. Server lưu SUBMITTED gắn student_id & class_id<br/>-> Trừ 1 credit nguyên tử -> Chấm nháp 4 Agents"]
+    J --> K["8. Bài nộp xuất hiện trên Dashboard & Thống kê Lớp<br/>(Tự động đánh dấu Học sinh đã nộp)"]
     K --> L["9. Giáo viên mở Bàn Duyệt Bài 30 Giây<br/>Click Pop-up Giữ/Sửa/Bỏ qua & chỉnh Band"]
-    L --> M["10. Bấm 'Lưu bài chấm' (TEACHER_APPROVED)<br/>Server tính lại Overall & mở khóa /report/slug"]
+    L --> M["10. Bấm 'Lưu bài chấm' (TEACHER_APPROVED)<br/>Server tính lại Overall & cập nhật biểu đồ tiến bộ"]
     M --> N["11a. Copy Ảnh Thẻ Zalo (1080x1350)<br/>Gửi trực tiếp cho Phụ huynh"]
-    M --> O["11b. Copy link /report/slug<br/>Gửi cho Học sinh xem bài chữa & bài nâng Band"]
+    M --> O["11b. Học sinh xem bài chữa & biểu đồ điểm<br/>ngay trong /student/dashboard hoặc /report/slug"]
 ```
 
 ---
 
-## 2. Luồng Đăng Ký & Xác Thực Giáo Viên (Bypass SMTP Rate Limit & Inline Validation)
+## 2. Luồng Giáo Viên Tạo Lớp (Quota 10 Lớp) & Cấp Tài Khoản Học Sinh
 
 ```mermaid
 sequenceDiagram
     actor GV as Giáo viên
-    participant UI as Trang /login (Client)
+    participant UI as /dashboard/classes
+    participant API as API Classes & Students
+    participant DB as Supabase Auth & PostgreSQL
+
+    GV->>UI: 1. Bấm "Tạo Lớp Mới" (VD: IELTS Master K14)
+    UI->>API: POST /api/classes { name, targetBand }
+    API->>DB: Đếm số lớp đang hoạt động của teacher_id
+    alt plan_tier === 'free' và count >= 10
+        API-->>UI: HTTP 403 { code: "CLASS_LIMIT_REACHED" }
+        UI-->>GV: Hiện hộp thoại nâng cấp Class Plus (99k/tháng) hoặc Pro (299k/tháng)
+    else Hợp lệ (<= 10 lớp hoặc gói Plus/Pro)
+        API->>DB: INSERT public.classes
+        DB-->>UI: Tạo lớp thành công
+    end
+
+    GV->>UI: 2. Thêm danh sách Học sinh vào lớp
+    UI->>API: POST /api/classes/[id]/students { students: [...] }
+    loop Với từng học sinh
+        API->>DB: Tạo tài khoản học sinh (username + mật khẩu tạm, role='student')
+        API->>DB: INSERT public.students gắn class_id & auth_user_id
+    end
+    API-->>UI: Trả danh sách Thẻ Tài Khoản (username + mật khẩu tạm)
+    UI-->>GV: Bấm "Copy Thẻ Tài Khoản" gửi qua Zalo cho học sinh đăng nhập
+```
+
+---
+
+## 3. Luồng Đăng Ký & Xác Thực Giáo Viên (Bypass SMTP Rate Limit & Inline Validation)
+
+```mermaid
+sequenceDiagram
+    actor GV as Giáo viên
+    participant UI as Trang /login (Tab Giáo viên)
     participant API as POST /api/auth/register
     participant SB as Supabase Auth & PostgreSQL
 
@@ -41,60 +73,61 @@ sequenceDiagram
     GV->>UI: Bấm "Tạo Tài Khoản & Nhận 15 Lượt"
     UI->>API: Gửi JSON { email, password, fullName }
     API->>API: Validate zod.strict() & kiểm tra tên miền email
-    API->>SB: admin.auth.admin.createUser({ email_confirm: true })
+    API->>SB: admin.auth.admin.createUser({ email_confirm: true, user_metadata: { role: 'teacher' } })
     Note over API,SB: Bypass hoàn toàn lỗi 429 'email rate limit exceeded' của SMTP free
-    SB->>SB: Trigger on_auth_user_created -> tạo dòng public.teachers (15 lượt miễn phí)
+    SB->>SB: Trigger on_auth_user_created -> tạo dòng public.teachers (Free: <=10 lớp + 15 lượt AI)
     API-->>UI: HTTP 200 { ok: true, userId }
     UI->>SB: supabase.auth.signInWithPassword({ email, password })
     SB-->>UI: Thiết lập Session Cookie an toàn
     UI-->>GV: Tự động chuyển hướng vào /dashboard
 ```
 
-*Lưu ý bổ sung:* Giáo viên cũng có thể chọn **"Tiếp tục với Google OAuth"** đi qua `/auth/callback` để trao đổi mã OAuth lấy phiên làm việc, hoặc dùng chế độ **Hybrid Test Nhanh** tự khởi tạo giáo viên mặc định trên PostgreSQL thật khi kiểm thử.
+*Lưu ý:* Giáo viên cũng có thể chọn **"Tiếp tục với Google OAuth"** đi qua `/auth/callback`. Học sinh đăng nhập ở **Tab Học sinh (`/login` hoặc `/student/login`)** bằng tài khoản do giáo viên cấp và được chuyển thẳng vào `/student/dashboard` (hoặc quay lại đúng link `/exam/[slug]` đang mở).
 
 ---
 
-## 3. Luồng Phòng Thi Học Sinh Chống Gian Lận (`/exam/[slug]`)
+## 4. Luồng Học Sinh Đăng Nhập & Làm Bài Chống Gian Lận (`/exam/[slug]`)
 
 ```mermaid
 sequenceDiagram
     actor HS as Học sinh
-    participant PAGE as StudentExamRoomPage
+    participant PAGE as /student/dashboard & /exam/[slug]
     participant START as /api/exam/[slug]/start
     participant OCR as /api/exam/[slug]/ocr
     participant SUBMIT as /api/exam/[slug]/submit
     participant DB as Supabase PostgreSQL
 
-    HS->>PAGE: 1. Mở link /exam/[slug]
-    PAGE->>START: GET /api/exam/[slug]/start (cache: no-store)
-    START->>DB: Truy vấn bảng assignments theo share_slug
-    DB-->>START: Trả về đúng tiêu đề, đề bài, thời gian & tên lớp
-    START-->>PAGE: Hiển thị sảnh chờ đúng 100% tên đề Giáo viên tạo
+    HS->>PAGE: 1. Mở /student/dashboard hoặc link /exam/[slug]
+    alt Chưa đăng nhập tài khoản Học sinh
+        PAGE-->>HS: Chuyển hướng tới trang Đăng nhập Học sinh (giữ redirect=/exam/[slug])
+    end
+    PAGE->>START: GET /api/exam/[slug]/start (kèm Session Cookie Học sinh)
+    START->>DB: Xác thực auth.getUser() & kiểm tra học sinh thuộc lớp được giao đề
+    DB-->>START: Trả đúng tiêu đề, đề bài, thời gian & tên lớp White-label
+    START-->>PAGE: Hiển thị sảnh chờ đã gắn sẵn tên & tài khoản của học sinh
 
-    HS->>PAGE: 2. Nhập họ tên & bấm "Bắt Đầu Làm Bài"
-    PAGE->>START: POST /api/exam/[slug]/start { studentName }
-    START->>DB: Kiểm tra is_active & submissions_count < max_submissions
-    START->>DB: Tạo submission trạng thái STARTED (started_at = Server time)
+    HS->>PAGE: 2. Bấm "Bắt Đầu Làm Bài"
+    PAGE->>START: POST /api/exam/[slug]/start
+    START->>DB: Tạo submission (STARTED) gắn chặt student_id, class_id, started_at (Server)
     START-->>PAGE: Trả về submissionId + submissionToken (HMAC-SHA256)
 
     opt Nộp ảnh vở viết tay
         HS->>PAGE: Chọn ảnh chụp vở
-        PAGE->>OCR: POST FormData(file)
-        OCR->>OCR: Kiểm tra Magic Bytes (PNG/JPEG/WebP <= 5MB)
-        OCR-->>PAGE: Trả về văn bản OCR nguyên văn để học sinh kiểm tra
+        PAGE->>OCR: POST FormData(file) -> Kiểm tra Magic Bytes (PNG/JPEG/WebP <= 5MB)
+        OCR-->>PAGE: Trả văn bản OCR nguyên văn để học sinh rà soát
     end
 
     HS->>PAGE: 3. Viết bài (chặn Paste, tắt Spellcheck/Grammarly) & bấm Nộp bài
     PAGE->>SUBMIT: POST { submissionId, submissionToken, startedAt, essayText, stats }
     SUBMIT->>SUBMIT: Xác thực HMAC bằng timingSafeEqual & tính thời gian thực trên Server
-    SUBMIT->>DB: Lưu bài nộp trạng thái SUBMITTED (chống mất bài)
+    SUBMIT->>DB: Lưu bài SUBMITTED gắn chặt student_id (không bao giờ mất bài)
     SUBMIT->>DB: Gọi deduct_teacher_credit_atomic -> Chạy AI chấm nháp -> AI_GRADED
-    SUBMIT-->>PAGE: Trả về thống kê đã nộp bài thành công
+    SUBMIT-->>PAGE: Thông báo nộp bài thành công & lưu vào lịch sử tài khoản Học sinh
 ```
 
 ---
 
-## 4. Luồng Chấm Bài Multi-Agent AI Pipeline (Module A)
+## 5. Luồng Chấm Bài Multi-Agent AI Pipeline (Module A)
 
 ```mermaid
 flowchart LR
@@ -110,7 +143,7 @@ flowchart LR
 
 ---
 
-## 5. Luồng Thanh Toán VietQR & Webhook Tự Động (SePay / Casso)
+## 6. Luồng Thanh Toán VietQR 3 Gói & Webhook Tự Động (SePay / Casso)
 
 ```mermaid
 sequenceDiagram
@@ -121,16 +154,16 @@ sequenceDiagram
     participant HOOK as POST /api/webhooks/sepay
     participant DB as Supabase PostgreSQL
 
-    GV->>BILL: Chọn gói 149.000đ (60 lượt) hoặc 299.000đ (Pro 250 lượt)
+    GV->>BILL: Chọn gói:<br/>• Class Plus: 99.000đ/tháng (Mở >10 lớp)<br/>• Nạp lẻ AI: 149.000đ (60 lượt không hết hạn)<br/>• Pro All-in-One: 299.000đ/tháng (>10 lớp + 250 AI + White-label)
     BILL-->>GV: Tạo mã VietQR động kèm nội dung CK định danh "CGxxxxxxxx"
     GV->>BANK: Quét QR và chuyển khoản
     BANK->>SEPAY: Báo biến động số dư
     SEPAY->>HOOK: POST Webhook kèm Header Authorization: Apikey <secret>
     HOOK->>HOOK: So sánh Secret bằng crypto.timingSafeEqual (chống Timing Attack)
     HOOK->>HOOK: Validate payload bằng zod.strict(), kiểm tra transferType === "in"
-    HOOK->>HOOK: Regex tách mã CG[A-F0-9]{8} từ nội dung chuyển khoản
+    HOOK->>HOOK: Regex tách mã CG[A-F0-9]{8} & phân loại mức tiền (99K / 149K / 299K)
     HOOK->>DB: Gọi RPC process_sepay_webhook_atomic(txId, code, amount, raw)
     Note over DB: Khóa UNIQUE(bank_transaction_id) chống Replay Attack / cộng tiền 2 lần
-    DB-->>HOOK: Cộng credits_remaining & nâng cấp plan_tier nguyên tử
+    DB-->>HOOK: Cập nhật plan_tier / plan_expires_at (mở >10 lớp) & cộng credits_remaining nguyên tử
     HOOK-->>SEPAY: Luôn trả HTTP 200 { ok: true }
 ```

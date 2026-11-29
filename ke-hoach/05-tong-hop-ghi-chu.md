@@ -1,15 +1,15 @@
 # 05. Tổng Hợp Toàn Bộ Hệ Thống Tài Liệu `ghi-chu/` & `docs/`
 
-Dự án **CoGrade.vn** duy trì hệ thống bộ nhớ dự án chuẩn mực gồm **18 file trong `ghi-chu/`** (kèm `muc-luc.md`) và **3 tài liệu thiết kế cốt lõi trong `docs/`**. Bảng dưới đây tổng hợp đầy đủ vai trò và nội dung từng file để tra cứu nhanh.
+Dự án **CoGrade.vn** duy trì hệ thống bộ nhớ dự án chuẩn mực gồm **19 file trong `ghi-chu/`** (kèm `muc-luc.md`) và **4 tài liệu thiết kế cốt lõi trong `docs/`**. Bảng dưới đây tổng hợp đầy đủ vai trò và nội dung từng file để tra cứu nhanh.
 
 ---
 
-## 1. Danh Mục 18 File Trong Thư Mục `ghi-chu/`
+## 1. Danh Mục 19 File Trong Thư Mục `ghi-chu/`
 
 | # | Tên file | Giai đoạn | Tóm tắt nội dung cốt lõi |
 | :-: | :--- | :--- | :--- |
 | 00 | [`muc-luc.md`](../ghi-chu/muc-luc.md) | Mục lục | Bảng chỉ mục 1 dòng/file cho toàn bộ hệ thống bộ nhớ `ghi-chu/`. |
-| 01 | [`01-quyet-dinh-san-pham.md`](../ghi-chu/01-quyet-dinh-san-pham.md) | Định hướng | Chốt ngách Giáo viên IELTS VN, định vị White-label 100%, luồng nộp 1 chạm/OCR, Thẻ Zalo và bảng giá 149k/299k. |
+| 01 | [`01-quyet-dinh-san-pham.md`](../ghi-chu/01-quyet-dinh-san-pham.md) | Định hướng (V2) | Chốt ngách Giáo viên IELTS VN, Quản lý lớp & tài khoản học sinh do giáo viên cấp, White-label 100%, Thẻ Zalo và 3 gói Free (<=10 lớp) / Class Plus 99k (+ Lẻ AI 149k) / Pro 299k. |
 | 02 | [`02-kien-truc-multi-agent.md`](../ghi-chu/02-kien-truc-multi-agent.md) | Kiến trúc | Quy hoạch 4 AI Agents chấm bài bên trong app + đội ngũ SDLC Subagents (`ba`, `coder`, `tester`, `security`) và 4 vùng module code. |
 | 03 | [`03-tieu-chuan-bao-mat.md`](../ghi-chu/03-tieu-chuan-bao-mat.md) | Bảo mật | **Tiêu chuẩn Bảo mật 12 Tầng (Defense-in-Depth):** XSS/CSP, SQLi/Zod, Zero-Trust RLS/IDOR, CSRF, Prompt Injection, Anti-Wallet Draining, VietQR Webhook, Magic Bytes/SSRF, PII, `server-only`, Exam Integrity & Supply Chain. |
 | 04 | [`04-tai-lieu-thuc-thi.md`](../ghi-chu/04-tai-lieu-thuc-thi.md) | Hợp đồng | Tổng kết 4 mảnh ghép kỹ thuật khóa hợp đồng trước khi viết code (SQL/RLS/RPC, UI/UX Zalo Card, AI Prompts/Rubric, API & `.env`). |
@@ -27,6 +27,7 @@ Dự án **CoGrade.vn** duy trì hệ thống bộ nhớ dự án chuẩn mực 
 | 16 | [`16-lien-thong-du-lieu-e2e-va-nut-luu.md`](../ghi-chu/16-lien-thong-du-lieu-e2e-va-nut-luu.md) | E2E & QA | Liên thông dữ liệu bền vững từ lúc học sinh nộp bài ➔ Dashboard ➔ Bấm *"Lưu bài chấm"* ➔ Mở khóa `/report/[slug]` & kiểm thử 100% nút bấm. |
 | 17 | [`17-dac-ta-supabase-db-auth-that.md`](../ghi-chu/17-dac-ta-supabase-db-auth-that.md) | Real DB | Chuyển đổi lưu trữ 100% trên Supabase Cloud PostgreSQL thật, xác thực Email/Google OAuth, Hybrid Demo Teacher & chuẩn hóa URL chống lỗi `CANNOT_INIT_DB_TEACHER`. |
 | 18 | [`18-nang-cap-auth-header-phan-quyen-va-exam-slug.md`](../ghi-chu/18-nang-cap-auth-header-phan-quyen-va-exam-slug.md) | Nâng cấp | API `/api/auth/register` bypass SMTP 429, Inline Validation Email (`test1@g.com`), Confirm Password, nút ẩn/xem mật khẩu, chống Pop-up che Header, Role-Aware Header & truy vấn đúng đề thi theo `share_slug`. |
+| 19 | [`19-quyet-dinh-tai-khoan-hoc-sinh-va-goi-lop-plus-pro.md`](../ghi-chu/19-quyet-dinh-tai-khoan-hoc-sinh-va-goi-lop-plus-pro.md) | **Quyết định V2** | Chuyển phòng thi sang mô hình **Giáo viên tạo Lớp & cấp Tài khoản đăng nhập riêng cho từng Học sinh** để thống kê tiến bộ chính xác; chốt mô hình 3 gói **Free (<=10 lớp + 15 AI)** / **Class Plus 99k/tháng (>10 lớp) + Lẻ AI 149k/60 bài** / **Pro 299k/tháng (All-in-One)**. |
 
 ---
 
@@ -41,5 +42,5 @@ Dự án **CoGrade.vn** duy trì hệ thống bộ nhớ dự án chuẩn mực 
 
 ---
 
-## 3. Nhật Ký Tiến Độ (`dang-lam.md`)
-- File [`dang-lam.md`](../dang-lam.md) lưu danh sách toàn bộ hạng mục đã hoàn thành từ giai đoạn thiết kế ý tưởng, dựng 4 Modules MVP, tích hợp CSDL thật Supabase đến kiểm toán bảo mật & nâng cấp UX.
+## 3. Nhật Ký Tiến Độ & Lộ Trình V2 (`dang-lam.md`)
+- File [`dang-lam.md`](../dang-lam.md) lưu danh sách toàn bộ hạng mục MVP đã hoàn thành và các đầu việc tiếp theo của giai đoạn **V2** (Migration `002` cho Tài khoản Học sinh & Quota 10 lớp, UI Quản lý Lớp/Học sinh/Thống kê, và Cổng đăng nhập Học sinh).
