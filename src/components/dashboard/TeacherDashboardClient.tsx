@@ -262,15 +262,19 @@ export function TeacherDashboardClient({
             <CardDescription>Lớp học đang hoạt động</CardDescription>
             <CardTitle className="tabular-score text-3xl">
               {teacher.plan_tier === "free"
-                ? `${activeClassesCount} / 10 lớp`
-                : `${activeClassesCount} lớp`}
+                ? `${activeClassesCount} / 2 lớp`
+                : teacher.plan_tier === "class_plus"
+                  ? `${activeClassesCount} / 5 lớp`
+                  : `${activeClassesCount} lớp`}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between gap-2">
             <span className="text-xs text-[var(--ink-muted)]">
               {teacher.plan_tier === "free"
-                ? "Từ lớp 11+ nâng cấp Class Plus / Pro"
-                : "Không giới hạn số lượng lớp"}
+                ? "Gói Free tối đa 2 lớp (≤ 30 HS)"
+                : teacher.plan_tier === "class_plus"
+                  ? "Gói Nạp Lẻ mở tối đa 5 lớp"
+                  : "Gói Pro không giới hạn số lượng lớp"}
             </span>
             <Link
               href="/dashboard/classes"
@@ -289,7 +293,7 @@ export function TeacherDashboardClient({
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-[var(--ink-muted)]">
-            Tự động kích hoạt 99k / 149k / 299k qua Webhook SePay.
+            Tự động kích hoạt gói Nạp Lẻ 149k / Pro 299k qua Webhook SePay.
           </CardContent>
         </Card>
       </div>

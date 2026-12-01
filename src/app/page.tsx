@@ -6,9 +6,9 @@ import { InteractiveLandingDemo } from "@/components/demo/InteractiveLandingDemo
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Tạo lớp và cấp tài khoản học sinh",
+    title: "Tạo lớp và nhập nhanh học sinh từ Excel",
     detail:
-      "Giáo viên tạo lớp (miễn phí tối đa 10 lớp), nhập danh sách học viên để tự sinh mã đăng nhập và copy thẻ tài khoản gửi thẳng qua Zalo lớp.",
+      "Giáo viên tạo lớp (miễn phí tối đa 2 lớp), dán danh sách học viên từ Excel để tự sinh mã đăng nhập và copy thẻ tài khoản gửi thẳng qua Zalo lớp.",
   },
   {
     step: "02",
@@ -26,14 +26,14 @@ const WORKFLOW_STEPS = [
 
 const PRICING_TIERS = [
   {
-    name: "Gói Khởi Đầu",
+    name: "Gói Khởi Đầu (Free)",
     price: "0đ",
     cadence: "Miễn phí trọn đời",
-    classesLimit: "Tối đa 10 lớp học",
+    classesLimit: "Tối đa 2 lớp (≤ 30 HS)",
     gradingLimit: "Tặng 15 lượt chấm dùng thử",
     highlights: [
-      "Tạo lớp và cấp tài khoản đăng nhập cho từng học sinh",
-      "Bàn duyệt bài 30 giây và thống kê tiến bộ cơ bản",
+      "Tạo lớp và nhập nhanh tài khoản học sinh từ Excel",
+      "Bàn duyệt bài Split-Screen và thống kê tiến bộ cơ bản",
       "Xuất ảnh Thẻ Báo Cáo Zalo tỷ lệ 4:5",
     ],
     ctaLabel: "Tạo tài khoản miễn phí",
@@ -41,30 +41,30 @@ const PRICING_TIERS = [
     featured: false,
   },
   {
-    name: "Class Plus",
-    price: "99.000đ",
-    cadence: "/ tháng (+ Nạp lẻ 149.000đ / 60 bài)",
-    classesLimit: "Không giới hạn lớp học (11+)",
-    gradingLimit: "Mua thêm gói 60 bài không hết hạn",
+    name: "Gói Nạp Lẻ",
+    price: "149.000đ",
+    cadence: "/ 60 lượt (không hết hạn)",
+    classesLimit: "Mở tối đa 5 lớp học",
+    gradingLimit: "60 lượt chấm (~2.480đ/bài)",
     highlights: [
-      "Mở khóa tạo lớp từ lớp thứ 11 trở lên",
-      "Quản lý danh sách học sinh và thống kê nhiều lớp linh hoạt",
-      "Cộng dồn lượt chấm không giới hạn thời gian sử dụng",
+      "Mua 1 lần dùng không giới hạn thời gian, không trừ phí hàng tháng",
+      "Phù hợp giáo viên dạy kèm hoặc lịch dạy linh hoạt theo mùa",
+      "Cộng dồn trực tiếp vào số lượt chấm hiện có",
     ],
-    ctaLabel: "Chọn gói Class Plus",
-    ctaHref: "/dashboard/billing?plan=CLASS_PLUS_99K",
+    ctaLabel: "Chọn gói Nạp Lẻ 149k",
+    ctaHref: "/dashboard/billing?plan=PACK_149K",
     featured: false,
   },
   {
     name: "Giáo Viên Pro",
     price: "299.000đ",
     cadence: "/ tháng (All-in-One)",
-    classesLimit: "Không giới hạn lớp học (11+)",
+    classesLimit: "Không giới hạn lớp học",
     gradingLimit: "250 lượt chấm mỗi tháng",
     highlights: [
-      "Trọn gói quản lý lớp không giới hạn và 250 bài chấm/tháng",
-      "100% White-Label: gắn Logo và màu thương hiệu riêng của lớp",
-      "Báo cáo tiến bộ chuyên sâu theo từng lớp và từng học sinh",
+      "Quản lý lớp không giới hạn và 250 bài chấm/tháng (~1.190đ/bài)",
+      "100% White-Label: gắn Logo và màu thương hiệu riêng, bỏ dấu ấn CoGrade",
+      "Thống kê tiến bộ chuyên sâu theo từng lớp và từng học sinh",
     ],
     ctaLabel: "Nâng cấp Giáo Viên Pro",
     ctaHref: "/dashboard/billing?plan=PRO_299K",
@@ -108,7 +108,7 @@ export default function HomePage() {
               </div>
 
               <p className="tabular-score mt-5 text-sm text-[var(--ink-muted)]">
-                Miễn phí tối đa 10 lớp học và 15 lượt chấm đầu tiên. Không cần
+                Miễn phí tối đa 2 lớp học và 15 lượt chấm đầu tiên. Không cần
                 thẻ tín dụng.
               </p>
             </div>
