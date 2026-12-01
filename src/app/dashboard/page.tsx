@@ -1,9 +1,16 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LogOut } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  TeacherDashboardClient,
+  type TeacherProfileData,
+} from "@/components/dashboard/TeacherDashboardClient";
+import {
+  computeClassAnalytics,
+  type DashboardAssignmentRow,
+  type DashboardClassRow,
+  type DashboardStudentRow,
+  type DashboardSubmissionRow,
+} from "@/lib/dashboard/analytics";
 import {
   createServerSupabaseClient,
   getAuthenticatedUser,
@@ -19,127 +26,89 @@ export default async function TeacherDashboardPage() {
     redirect("/student/dashboard");
   }
 
-  let teacherProfile: {
-    display_name: string;
-    credits_remaining: number;
-    plan_tier: string;
-    payment_code: string;
-  } | null = null;
+  let teacher: TeacherProfileData = {
+    email: user.email || "",
+    display_name:
+      (user.user_metadata?.full_name as string | undefined) ||
+      "Giáo viên IELTS",
+    brand_color: "#0F172A",
+    brand_logo_url: null,
+    credits_remaining: 15,
+    plan_tier: "free",
+    payment_code: "CG00000000",
+  };
+  let classes: DashboardClassRow[] = [];
+  let students: DashboardStudentRow[] = [];
+  let assignments: DashboardAssignmentRow[] = [];
+  let submissions: DashboardSubmissionRow[] = [];
+  let dbConnected = false;
 
   const supabase = await createServerSupabaseClient();
   if (supabase) {
-    const { data } = await supabase
-      .from("teachers")
-      .select("display_name, credits_remaining, plan_tier, payment_code")
-      .eq("id", user.id)
-      .maybeSingle();
+    dbConnected = true;
+    const [teacherRes, classesRes, studentsRes, assignmentsRes, submissionsRes] =
+      await Promise.all([
+        supabase
+          .from("teachers")
+          .select(
+            "email, display_name, brand_color, brand_logo_url, credits_remaining, plan_tier, payment_code"
+          )
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("classes")
+          .select("id, name, class_code, target_band, is_archived")
+          .eq("teacher_id", user.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("students")
+          .select("id, class_id, full_name, username, target_band")
+          .eq("teacher_id", user.id)
+          .order("full_name", { ascending: true }),
+        supabase
+          .from("assignments")
+          .select(
+            "id, class_id, title, task_type, prompt_text, time_limit_minutes, strict_mode, share_slug, is_active, max_submissions, submissions_count, created_at"
+          )
+          .eq("teacher_id", user.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("submissions")
+          .select(
+            "id, assignment_id, class_id, student_id, student_name_input, word_count, server_duration_seconds, paste_attempts_blocked, tab_switches_count, overall_band, teacher_final_json, ai_draft_json, public_report_slug, status, created_at"
+          )
+          .eq("teacher_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
 
-    if (data) {
-      teacherProfile = data as {
-        display_name: string;
-        credits_remaining: number;
-        plan_tier: string;
-        payment_code: string;
-      };
+    if (teacherRes.data) {
+      teacher = teacherRes.data as TeacherProfileData;
     }
+    classes = (classesRes.data ?? []) as DashboardClassRow[];
+    students = (studentsRes.data ?? []) as DashboardStudentRow[];
+    assignments = (assignmentsRes.data ?? []) as DashboardAssignmentRow[];
+    submissions = (submissionsRes.data ?? []) as DashboardSubmissionRow[];
   }
+
+  const analytics = computeClassAnalytics(
+    classes,
+    students,
+    assignments,
+    submissions
+  );
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <SiteHeader role="teacher" />
-
-      <main
-        id="main-content"
-        className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
-              {teacherProfile?.display_name || "Bàn làm việc Giáo viên"}
-            </h1>
-            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              Đã đăng nhập: {user.email}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Badge variant="emerald">Supabase Cloud Live</Badge>
-            <form action="/api/auth/signout" method="POST">
-              <button
-                type="submit"
-                className="cg-pressable inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Đăng xuất
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardDescription>Lượt chấm còn lại</CardDescription>
-              <CardTitle className="tabular-score text-3xl">
-                {teacherProfile?.credits_remaining ?? 15} lượt
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-[var(--ink-muted)]">
-              Tự động tặng 15 lượt miễn phí qua trigger Supabase khi đăng ký.
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardDescription>Gói hiện tại</CardDescription>
-              <CardTitle className="text-2xl">
-                {teacherProfile?.plan_tier === "pro"
-                  ? "Giáo Viên Pro"
-                  : teacherProfile?.plan_tier === "class_plus"
-                    ? "Class Plus"
-                    : "Gói Khởi Đầu (Free)"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-[var(--ink-muted)]">
-              Hạn mức gói Free: tối đa 10 lớp học đang hoạt động.
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardDescription>Mã chuyển khoản VietQR</CardDescription>
-              <CardTitle className="tabular-score text-2xl">
-                {teacherProfile?.payment_code ?? "Đang đồng bộ..."}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-[var(--ink-muted)]">
-              Dùng để đối soát tự động qua Webhook SePay (GĐ 4).
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="mt-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-          <p className="text-sm font-semibold text-[var(--ink-primary)]">
-            Trạng thái triển khai
-          </p>
-          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-            Xác thực Giáo viên, phân quyền Middleware và kết nối bảng{" "}
-            <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs">
-              public.teachers
-            </code>{" "}
-            trên Supabase PostgreSQL đã hoạt động. Các phân hệ Lớp học, Bàn
-            duyệt bài 30s và Nạp lượt VietQR sẽ được nối tiếp ở GĐ 1–4.
-          </p>
-          <div className="mt-4">
-            <Link
-              href="/"
-              className="text-sm font-semibold text-[var(--ink-primary)] underline underline-offset-4"
-            >
-              Quay về trang chủ
-            </Link>
-          </div>
-        </div>
-      </main>
+      <TeacherDashboardClient
+        initialTeacher={teacher}
+        initialClasses={classes}
+        initialAssignments={assignments}
+        initialSubmissions={submissions}
+        initialAnalytics={analytics}
+        dbConnected={dbConnected}
+      />
     </div>
   );
 }

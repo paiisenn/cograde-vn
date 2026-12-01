@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { HeroStudioPreview } from "@/components/landing/HeroStudioPreview";
+import { InteractiveLandingDemo } from "@/components/demo/InteractiveLandingDemo";
 
 const WORKFLOW_STEPS = [
   {
@@ -114,6 +115,28 @@ export default function HomePage() {
 
             <div className="min-w-0 lg:col-span-7">
               <HeroStudioPreview />
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Demo: Try grading + live White-Label Zalo Card without logging in */}
+        <section
+          id="cham-thu"
+          className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-16 lg:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <h2 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
+                Dán thử một bài Writing và xem Thẻ Zalo mang tên lớp bạn
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                Đổi tên lớp ở ô bên trái để xem tiêu đề Thẻ Báo Cáo Zalo cập
+                nhật tức thì — không cần đăng nhập.
+              </p>
+            </div>
+
+            <div className="mt-8">
+              <InteractiveLandingDemo />
             </div>
           </div>
         </section>
