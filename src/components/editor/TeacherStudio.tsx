@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
+  ExternalLink,
   RotateCcw,
   Save,
 } from "lucide-react";
@@ -40,6 +42,7 @@ interface TeacherStudioProps {
 }
 
 export function TeacherStudio({
+  submissionId,
   studentName,
   classNameLabel,
   teacherBrandName,
@@ -59,6 +62,10 @@ export function TeacherStudio({
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [approvedReportSlug, setApprovedReportSlug] = useState<string | null>(
+    null
+  );
+  const [copiedReportLink, setCopiedReportLink] = useState(false);
   const [copiedRewrite, setCopiedRewrite] = useState(false);
 
   const activeAnnotations = grading.inlineAnnotations.filter(
@@ -161,14 +168,57 @@ export function TeacherStudio({
             res.messageVi || "Không thể lưu bài chấm. Vui lòng thử lại."
           );
         }
-      } else {
-        setIsDirty(false);
-        setSaveNotice(
-          "Đã lưu thay đổi trên bản xem trước (API duyệt bài thật sẽ nối ở GĐ 3)."
-        );
+        return;
       }
+
+      const response = await fetch(
+        `/api/submissions/${encodeURIComponent(submissionId)}/approve`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ teacherFinalJson: grading }),
+        }
+      );
+
+      const payload = (await response.json()) as {
+        ok: boolean;
+        data?: { overallBand: number; publicReportSlug: string };
+        error?: { messageVi?: string };
+      };
+
+      if (!response.ok || !payload.ok || !payload.data) {
+        setSaveNotice(
+          payload.error?.messageVi ||
+            "Không thể lưu bài chấm. Vui lòng kiểm tra phiên đăng nhập."
+        );
+        return;
+      }
+
+      setGrading((prev) => ({
+        ...prev,
+        overallBand: payload.data!.overallBand,
+      }));
+      setIsDirty(false);
+      setApprovedReportSlug(payload.data.publicReportSlug);
+      setSaveNotice(
+        "Đã duyệt và lưu bài chấm thành công. Link phiếu báo cáo phụ huynh đã mở khóa."
+      );
+    } catch {
+      setSaveNotice("Kết nối gián đoạn khi lưu bài chấm. Vui lòng thử lại.");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleCopyReportLink() {
+    if (!approvedReportSlug) return;
+    try {
+      const fullUrl = `${window.location.origin}/report/${approvedReportSlug}`;
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedReportLink(true);
+      setTimeout(() => setCopiedReportLink(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
     }
   }
 
@@ -244,9 +294,39 @@ export function TeacherStudio({
         {saveNotice && (
           <div
             role="status"
-            className="border-t border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] px-4 py-2 text-center text-xs font-medium text-[var(--brand-accent-ink)]"
+            className="border-t border-[var(--brand-accent-border)] bg-[var(--brand-accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--brand-accent-ink)]"
           >
-            {saveNotice}
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-0 sm:px-2 lg:px-4">
+              <span>{saveNotice}</span>
+              {approvedReportSlug && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyReportLink}
+                    className="cg-pressable inline-flex items-center gap-1 rounded-sm border border-[var(--brand-accent-border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent-ink)]"
+                  >
+                    {copiedReportLink ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Đã copy link
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        Copy link gửi phụ huynh
+                      </>
+                    )}
+                  </button>
+                  <Link
+                    href={`/report/${approvedReportSlug}`}
+                    className="cg-pressable inline-flex items-center gap-1 rounded-sm bg-[var(--brand-accent)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-on-accent)]"
+                  >
+                    Mở phiếu báo cáo
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
