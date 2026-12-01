@@ -1,0 +1,92 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import {
+  getSanitizedSupabaseUrl,
+  getSupabasePublicKey,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config-check";
+
+/**
+ * Security Layer 3 (Zero-Trust Auth & Role Isolation):
+ * Refreshes Supabase SSR cookies and verifies the user via `supabase.auth.getUser()`
+ * (never `getSession()`), enforcing strict separation between Teacher (`/dashboard/**`)
+ * and Student (`/student/**`) workspaces.
+ */
+export async function middleware(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.next();
+  }
+
+  let response = NextResponse.next({
+    request,
+  });
+
+  const supabase = createServerClient(
+    getSanitizedSupabaseUrl(),
+    getSupabasePublicKey(),
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(
+          cookiesToSet: Array<{
+            name: string;
+            value: string;
+            options: CookieOptions;
+          }>
+        ) {
+          cookiesToSet.forEach(({ name, value }) => {
+            request.cookies.set(name, value);
+          });
+          response = NextResponse.next({
+            request,
+          });
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+        },
+      },
+    }
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname, search } = request.nextUrl;
+  const isTeacherArea = pathname.startsWith("/dashboard");
+  const isStudentArea = pathname.startsWith("/student");
+
+  if (!user && (isTeacherArea || isStudentArea)) {
+    const loginUrl = new URL("/login", request.url);
+    if (isStudentArea) {
+      loginUrl.searchParams.set("tab", "student");
+    }
+    loginUrl.searchParams.set("redirect", `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (user) {
+    const role = user.user_metadata?.role === "student" ? "student" : "teacher";
+
+    if (isTeacherArea && role === "student") {
+      return NextResponse.redirect(new URL("/student/dashboard", request.url));
+    }
+
+    if (isStudentArea && role === "teacher") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: [
+    "/dashboard/:path*",
+    "/student/:path*",
+    "/login",
+    "/exam/:path*",
+  ],
+};
