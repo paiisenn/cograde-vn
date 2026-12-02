@@ -59,8 +59,13 @@ export async function getAuthenticatedUser(): Promise<{
     return { user: null, role: null };
   }
 
-  const rawRole = data.user.user_metadata?.role;
-  const role = rawRole === "student" ? "student" : "teacher";
+  // Security Layer 3: Trust ONLY server-controlled app_metadata.role (never user-editable user_metadata)
+  const appRole = data.user.app_metadata?.role;
+  const isStudentByDomain = Boolean(
+    data.user.email?.toLowerCase().endsWith("@student.cograde.vn")
+  );
+  const role: "teacher" | "student" =
+    appRole === "student" || isStudentByDomain ? "student" : "teacher";
 
   return { user: data.user, role };
 }
