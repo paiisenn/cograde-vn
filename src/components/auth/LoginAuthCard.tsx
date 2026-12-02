@@ -308,7 +308,7 @@ export function LoginAuthCard() {
           <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
             {teacherMode === "login"
               ? "Quản lý lớp học, duyệt bài Writing 30 giây và xuất Thẻ Zalo."
-              : "Miễn phí tối đa 10 lớp học và tặng sẵn 15 lượt chấm đầu tiên."}
+              : "Miễn phí tối đa 2 lớp học và tặng sẵn 15 lượt chấm đầu tiên."}
           </p>
 
           <form onSubmit={handleTeacherSubmit} className="mt-6 space-y-4" noValidate>

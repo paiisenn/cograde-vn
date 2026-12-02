@@ -28,6 +28,7 @@ const TEACHER_NAV_ITEMS = [
 ] as const;
 
 const GUEST_NAV_ITEMS = [
+  { href: "/#cham-thu", label: "Chấm thử 30s" },
   { href: "/#quy-trinh", label: "Quy trình" },
   { href: "/#bang-gia", label: "Bảng giá" },
 ] as const;
