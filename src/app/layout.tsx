@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Source_Serif_4 } from "next/font/google";
+import { IdleRoutePrefetcher } from "@/components/perf/IdleRoutePrefetcher";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -33,6 +34,7 @@ export default function RootLayout({
       className={`${beVietnamPro.variable} ${sourceSerif4.variable}`}
     >
       <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+        <IdleRoutePrefetcher />
         {children}
       </body>
     </html>
