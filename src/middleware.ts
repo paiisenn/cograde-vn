@@ -68,7 +68,13 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user) {
-    const role = user.user_metadata?.role === "student" ? "student" : "teacher";
+    // Security Layer 3: Never trust user-editable user_metadata.role
+    const appRole = user.app_metadata?.role;
+    const isStudentByDomain = Boolean(
+      user.email?.toLowerCase().endsWith("@student.cograde.vn")
+    );
+    const role =
+      appRole === "student" || isStudentByDomain ? "student" : "teacher";
 
     if (isTeacherArea && role === "student") {
       return NextResponse.redirect(new URL("/student/dashboard", request.url));

@@ -189,7 +189,11 @@ DECLARE
   v_role TEXT;
   v_payment_code TEXT;
 BEGIN
-  v_role := COALESCE(NEW.raw_user_meta_data ->> 'role', 'teacher');
+  v_role := COALESCE(
+    NEW.raw_app_meta_data ->> 'role',
+    NEW.raw_user_meta_data ->> 'role',
+    'teacher'
+  );
   IF v_role <> 'teacher' THEN
     RETURN NEW;
   END IF;
@@ -462,8 +466,14 @@ BEGIN
   ELSIF p_amount_vnd >= 99000 THEN
     v_package_type := 'CLASS_PLUS_99K';
     v_credits_granted := 0;
-    v_new_tier := CASE WHEN v_teacher.plan_tier = 'pro' AND v_teacher.plan_expires_at > NOW() THEN 'pro' ELSE 'class_plus' END;
-    v_new_expires := GREATEST(COALESCE(v_teacher.plan_expires_at, NOW()), NOW()) + INTERVAL '30 days';
+    -- Do NOT extend an active Pro (299k) expiration with a 99k payment
+    IF v_teacher.plan_tier = 'pro' AND v_teacher.plan_expires_at > NOW() THEN
+      v_new_tier := 'pro';
+      v_new_expires := v_teacher.plan_expires_at;
+    ELSE
+      v_new_tier := 'class_plus';
+      v_new_expires := GREATEST(COALESCE(v_teacher.plan_expires_at, NOW()), NOW()) + INTERVAL '30 days';
+    END IF;
   ELSE
     RETURN jsonb_build_object('ok', false, 'code', 'INSUFFICIENT_AMOUNT');
   END IF;
@@ -510,3 +520,69 @@ GRANT EXECUTE ON FUNCTION public.create_class_with_quota_check(UUID, TEXT, NUMER
 
 REVOKE ALL ON FUNCTION public.process_sepay_webhook_atomic(TEXT, TEXT, INTEGER, JSONB) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.process_sepay_webhook_atomic(TEXT, TEXT, INTEGER, JSONB) TO service_role;
+
+-- Guard against Free-tier 10-class bypass via unarchiving classes
+CREATE OR REPLACE FUNCTION public.guard_class_unarchive_quota()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_plan_tier TEXT;
+  v_plan_expires_at TIMESTAMPTZ;
+  v_active_count INTEGER;
+  v_has_unlimited BOOLEAN;
+BEGIN
+  IF OLD.is_archived = TRUE AND NEW.is_archived = FALSE THEN
+    SELECT plan_tier, plan_expires_at
+    INTO v_plan_tier, v_plan_expires_at
+    FROM public.teachers
+    WHERE id = NEW.teacher_id
+    FOR UPDATE;
+
+    v_has_unlimited := (
+      v_plan_tier IN ('class_plus', 'pro')
+      AND (v_plan_expires_at IS NULL OR v_plan_expires_at > NOW())
+    );
+
+    IF NOT v_has_unlimited THEN
+      SELECT COUNT(*) INTO v_active_count
+      FROM public.classes
+      WHERE teacher_id = NEW.teacher_id
+        AND is_archived = FALSE;
+
+      IF v_active_count >= 10 THEN
+        RAISE EXCEPTION 'CLASS_LIMIT_REACHED: Free tier allows max 10 active classes';
+      END IF;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_class_unarchive_quota ON public.classes;
+CREATE TRIGGER trg_guard_class_unarchive_quota
+  BEFORE UPDATE ON public.classes
+  FOR EACH ROW EXECUTE FUNCTION public.guard_class_unarchive_quota();
+
+-- RPC 4: Atomic Assignment Submissions Counter (prevents race & max_submissions bypass)
+CREATE OR REPLACE FUNCTION public.increment_assignment_submissions_atomic(p_assignment_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE public.assignments
+  SET submissions_count = submissions_count + 1
+  WHERE id = p_assignment_id
+    AND is_active = TRUE
+    AND submissions_count < max_submissions;
+
+  RETURN FOUND;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.increment_assignment_submissions_atomic(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_assignment_submissions_atomic(UUID) TO service_role;

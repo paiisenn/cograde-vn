@@ -28,8 +28,12 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=oauth_failed", origin));
   }
 
+  const appRole = data.user.app_metadata?.role;
+  const isStudentByDomain = Boolean(
+    data.user.email?.toLowerCase().endsWith("@student.cograde.vn")
+  );
   const role =
-    data.user.user_metadata?.role === "student" ? "student" : "teacher";
+    appRole === "student" || isStudentByDomain ? "student" : "teacher";
   const defaultDest = role === "student" ? "/student/dashboard" : "/dashboard";
   const safeNext = sanitizeRedirectPath(requestedNext, defaultDest);
 

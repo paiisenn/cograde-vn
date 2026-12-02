@@ -7,18 +7,32 @@ export function verifyCsrfOrigin(headers: Pick<Headers, "get">): {
   reason?: string;
 } {
   const origin = headers.get("origin");
-  const host = headers.get("x-forwarded-host") || headers.get("host");
+  const host = headers.get("host") || headers.get("x-forwarded-host");
 
   if (!host) {
     return { ok: false, reason: "MISSING_HOST" };
   }
 
-  // Same-origin non-browser or server-side calls without Origin header are only
-  // allowed when Sec-Fetch-Site is absent or same-origin.
+  // When Origin is omitted, verify Sec-Fetch-Site and (if authenticated via Cookie) Referer.
   if (!origin) {
     const fetchSite = headers.get("sec-fetch-site");
     if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
       return { ok: false, reason: "CROSS_SITE_FETCH" };
+    }
+    const hasCookie = Boolean(headers.get("cookie"));
+    const referer = headers.get("referer");
+    if (hasCookie && !fetchSite) {
+      if (!referer) {
+        return { ok: false, reason: "MISSING_ORIGIN_AND_REFERER" };
+      }
+      try {
+        const parsedReferer = new URL(referer);
+        if (parsedReferer.host.toLowerCase() !== host.toLowerCase()) {
+          return { ok: false, reason: "REFERER_MISMATCH" };
+        }
+      } catch {
+        return { ok: false, reason: "INVALID_REFERER" };
+      }
     }
     return { ok: true };
   }

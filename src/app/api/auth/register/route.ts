@@ -2,6 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
+import { checkRateLimit, extractClientIp } from "@/lib/security/rate-limit";
 import {
   RegisterTeacherSchema,
   validateEmailRealtime,
@@ -30,6 +31,26 @@ export async function POST(request: Request) {
         },
       },
       { status: 403 }
+    );
+  }
+
+  // Security Layer 6: Rate-limit auto-confirmed signups (5 / IP / hour)
+  const ip = extractClientIp(request.headers);
+  const rate = checkRateLimit({
+    key: `auth_register:${ip}`,
+    limit: 5,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "RATE_LIMIT_EXCEEDED",
+          messageVi: "Bạn thao tác đăng ký quá nhanh. Vui lòng thử lại sau 1 giờ.",
+        },
+      },
+      { status: 429 }
     );
   }
 
@@ -83,9 +104,9 @@ export async function POST(request: Request) {
       {
         ok: false,
         error: {
-          code: "ADMIN_NOT_CONFIGURED",
+          code: "SERVICE_UNAVAILABLE",
           messageVi:
-            "Chưa cấu hình SUPABASE_SERVICE_ROLE_KEY trên server để bỏ qua giới hạn email xác thực.",
+            "Hệ thống đăng ký đang tạm bảo trì. Vui lòng thử lại sau ít phút.",
         },
       },
       { status: 503 }
@@ -111,8 +132,10 @@ export async function POST(request: Request) {
       email: parsed.data.email.toLowerCase(),
       password: parsed.data.password,
       email_confirm: true,
-      user_metadata: {
+      app_metadata: {
         role: "teacher",
+      },
+      user_metadata: {
         full_name: parsed.data.fullName,
       },
     });

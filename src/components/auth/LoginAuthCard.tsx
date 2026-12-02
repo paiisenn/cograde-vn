@@ -127,18 +127,21 @@ export function LoginAuthCard() {
         };
 
         if (!res.ok) {
-          // Graceful fallback to standard Supabase signUp if service role key isn't configured yet
-          if (payload.error?.code === "ADMIN_NOT_CONFIGURED") {
+          // Graceful fallback to standard Supabase signUp if admin registration is unavailable
+          if (
+            payload.error?.code === "ADMIN_NOT_CONFIGURED" ||
+            payload.error?.code === "SERVICE_UNAVAILABLE"
+          ) {
             const { error: signUpError } = await supabase.auth.signUp({
               email: email.trim().toLowerCase(),
               password,
               options: {
-                data: { role: "teacher", full_name: fullName.trim() },
+                data: { full_name: fullName.trim() },
               },
             });
             if (signUpError) {
               setFormError(
-                "Không thể đăng ký lúc này (vui lòng kiểm tra email hoặc thêm SUPABASE_SERVICE_ROLE_KEY)."
+                "Không thể đăng ký lúc này. Vui lòng kiểm tra lại email hoặc thử lại sau ít phút."
               );
               return;
             }
