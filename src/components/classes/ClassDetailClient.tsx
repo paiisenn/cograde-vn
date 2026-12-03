@@ -1,0 +1,645 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BookOpen,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  FileText,
+  KeyRound,
+  Loader2,
+  Search,
+  Users,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { formatZaloAccountCards } from "@/lib/classes/student-utils";
+
+export interface ClassDetailInfo {
+  id: string;
+  name: string;
+  class_code: string;
+  target_band: number | null;
+  description: string | null;
+  is_archived: boolean;
+  created_at: string;
+}
+
+export interface ClassDetailStudent {
+  id: string;
+  username: string;
+  full_name: string;
+  parent_phone: string | null;
+  target_band: number | null;
+  must_change_password: boolean;
+  created_at: string;
+}
+
+export interface ClassDetailAssignment {
+  id: string;
+  title: string;
+  task_type: "TASK_1" | "TASK_2";
+  time_limit_minutes: number;
+  share_slug: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ClassDetailSubmission {
+  id: string;
+  assignment_id: string;
+  student_id: string | null;
+  student_name_input: string;
+  word_count: number;
+  server_duration_seconds: number | null;
+  paste_attempts_blocked: number;
+  tab_switches_count: number;
+  overall_band: number | null;
+  status: "STARTED" | "SUBMITTED" | "AI_GRADED" | "TEACHER_APPROVED";
+  public_report_slug: string;
+  created_at: string;
+}
+
+interface ClassDetailClientProps {
+  classInfo: ClassDetailInfo;
+  students: ClassDetailStudent[];
+  assignments: ClassDetailAssignment[];
+  submissions: ClassDetailSubmission[];
+  initialStudentId?: string;
+}
+
+const STATUS_META: Record<
+  ClassDetailSubmission["status"],
+  { label: string; variant: "default" | "vocab" | "coherence" | "praise" }
+> = {
+  STARTED: { label: "Đang làm bài", variant: "coherence" },
+  SUBMITTED: { label: "Chờ AI chấm", variant: "vocab" },
+  AI_GRADED: { label: "Chờ GV duyệt 30s", variant: "coherence" },
+  TEACHER_APPROVED: { label: "Đã duyệt & xuất báo cáo", variant: "praise" },
+};
+
+export function ClassDetailClient({
+  classInfo,
+  students,
+  assignments,
+  submissions,
+  initialStudentId,
+}: ClassDetailClientProps) {
+  const defaultStudentId =
+    students.find((s) => s.id === initialStudentId)?.id ??
+    students[0]?.id ??
+    null;
+
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
+    defaultStudentId
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [resettingId, setResettingId] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<{
+    fullName: string;
+    username: string;
+    temporaryPassword: string;
+  } | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [copiedZalo, setCopiedZalo] = useState(false);
+
+  const assignmentMap = useMemo(() => {
+    const map = new Map<string, ClassDetailAssignment>();
+    for (const a of assignments) map.set(a.id, a);
+    return map;
+  }, [assignments]);
+
+  const submissionsByStudent = useMemo(() => {
+    const map = new Map<string, ClassDetailSubmission[]>();
+    for (const sub of submissions) {
+      if (!sub.student_id) continue;
+      const list = map.get(sub.student_id) ?? [];
+      list.push(sub);
+      map.set(sub.student_id, list);
+    }
+    return map;
+  }, [submissions]);
+
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter(
+      (s) =>
+        s.full_name.toLowerCase().includes(q) ||
+        s.username.toLowerCase().includes(q) ||
+        (s.parent_phone ?? "").includes(q)
+    );
+  }, [students, searchQuery]);
+
+  const selectedStudent = useMemo(
+    () => students.find((s) => s.id === selectedStudentId) ?? null,
+    [students, selectedStudentId]
+  );
+
+  const selectedStudentSubmissions = useMemo(() => {
+    if (!selectedStudent) return [];
+    return submissionsByStudent.get(selectedStudent.id) ?? [];
+  }, [selectedStudent, submissionsByStudent]);
+
+  const missingAssignments = useMemo(() => {
+    if (!selectedStudent) return [];
+    const submittedIds = new Set(
+      selectedStudentSubmissions
+        .filter((s) => s.status !== "STARTED")
+        .map((s) => s.assignment_id)
+    );
+    return assignments.filter((a) => a.is_active && !submittedIds.has(a.id));
+  }, [selectedStudent, selectedStudentSubmissions, assignments]);
+
+  // Overall class stats
+  const completedSubmissions = submissions.filter((s) => s.status !== "STARTED");
+  const gradedScores = submissions
+    .filter((s) => s.overall_band != null)
+    .map((s) => s.overall_band as number);
+  const classAvgBand =
+    gradedScores.length > 0
+      ? (
+          gradedScores.reduce((acc, v) => acc + v, 0) / gradedScores.length
+        ).toFixed(1)
+      : "—";
+
+  async function handleCopyExamLink(slug: string) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/exam/${slug}`);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(null), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  }
+
+  async function handleResetPassword(student: ClassDetailStudent) {
+    setResettingId(student.id);
+    setResetError(null);
+    setResetNotice(null);
+    try {
+      const res = await fetch(
+        `/api/classes/${classInfo.id}/students/${student.id}/reset-password`,
+        { method: "POST" }
+      );
+      const json = await res.json();
+      if (!json.ok) {
+        setResetError(json.error?.messageVi || "Không thể đặt lại mật khẩu.");
+        return;
+      }
+      setResetNotice({
+        fullName: json.data.fullName,
+        username: json.data.username,
+        temporaryPassword: json.data.temporaryPassword,
+      });
+    } catch {
+      setResetError("Lỗi kết nối khi đặt lại mật khẩu.");
+    } finally {
+      setResettingId(null);
+    }
+  }
+
+  async function handleCopyResetZalo() {
+    if (!resetNotice) return;
+    const text = formatZaloAccountCards(
+      classInfo.name,
+      `${window.location.origin}/login?tab=student`,
+      [resetNotice]
+    );
+    await navigator.clipboard.writeText(text);
+    setCopiedZalo(true);
+    setTimeout(() => setCopiedZalo(false), 2000);
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Breadcrumb & Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
+        <div>
+          <Link
+            href="/dashboard/classes"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Quay lại Danh sách lớp học
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
+              {classInfo.name}
+            </h1>
+            <Badge variant="secondary">{classInfo.class_code}</Badge>
+            {classInfo.target_band != null && (
+              <Badge variant="emerald">Mục tiêu Band {classInfo.target_band}</Badge>
+            )}
+          </div>
+          {classInfo.description && (
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+              {classInfo.description}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/classes"
+            className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+          >
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            Thêm học sinh vào lớp
+          </Link>
+          <Link
+            href="/dashboard"
+            className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--brand-primary)] px-3.5 text-xs font-semibold text-[var(--brand-on-primary)]"
+          >
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Giao đề bài mới
+          </Link>
+        </div>
+      </div>
+
+      {/* 4 KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Sĩ số lớp</CardDescription>
+            <CardTitle className="tabular-score text-2xl">
+              {students.length} học sinh
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Đề bài đã giao</CardDescription>
+            <CardTitle className="tabular-score text-2xl">
+              {assignments.length} đề
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Tổng lượt đã nộp</CardDescription>
+            <CardTitle className="tabular-score text-2xl">
+              {completedSubmissions.length} bài
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Band trung bình lớp</CardDescription>
+            <CardTitle className="tabular-score text-2xl text-[var(--brand-accent-ink)]">
+              {classAvgBand}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+
+      {/* Main Split View: Left = Student Roster | Right = Selected Student History */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Student Roster */}
+        <Card className="lg:col-span-4">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">
+              Danh sách học sinh ({students.length})
+            </CardTitle>
+            <CardDescription>
+              Chọn từng em để xem chi tiết lịch sử làm bài và điểm số.
+            </CardDescription>
+            <div className="relative mt-2">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[var(--ink-muted)]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm theo tên hoặc username..."
+                className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 pl-8 pr-3 text-xs text-[var(--ink-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {filteredStudents.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[var(--ink-muted)]">
+                {students.length === 0
+                  ? "Lớp chưa có học sinh nào."
+                  : "Không tìm thấy học sinh phù hợp."}
+              </p>
+            ) : (
+              filteredStudents.map((st) => {
+                const stSubs = (submissionsByStudent.get(st.id) ?? []).filter(
+                  (s) => s.status !== "STARTED"
+                );
+                const stBands = stSubs
+                  .filter((s) => s.overall_band != null)
+                  .map((s) => s.overall_band as number);
+                const avg =
+                  stBands.length > 0
+                    ? (
+                        stBands.reduce((a, b) => a + b, 0) / stBands.length
+                      ).toFixed(1)
+                    : null;
+                const isSelected = st.id === selectedStudentId;
+
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedStudentId(st.id);
+                      setResetNotice(null);
+                      setResetError(null);
+                    }}
+                    className={`w-full rounded-md border p-3 text-left transition-colors ${
+                      isSelected
+                        ? "border-[var(--brand-primary)] bg-[var(--bg-subtle)]"
+                        : "border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                        {st.full_name}
+                      </span>
+                      {avg ? (
+                        <Badge variant="emerald">Band {avg}</Badge>
+                      ) : (
+                        <Badge variant="secondary">Chưa có điểm</Badge>
+                      )}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-xs text-[var(--ink-muted)]">
+                      <span className="font-mono">{st.username}</span>
+                      <span>
+                        Đã nộp: <strong>{stSubs.length}</strong>/{assignments.length}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Right: Selected Student Detail & Submission History */}
+        <div className="space-y-6 lg:col-span-8">
+          {!selectedStudent ? (
+            <Card>
+              <CardContent className="py-12 text-center text-sm text-[var(--ink-muted)]">
+                Chọn một học sinh ở danh sách bên trái để xem lịch sử nộp bài và chấm điểm.
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              {/* Student Profile Header */}
+              <Card>
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <CardTitle className="text-lg">
+                      {selectedStudent.full_name}
+                    </CardTitle>
+                    <CardDescription className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                      <span>
+                        Tài khoản:{" "}
+                        <strong className="font-mono text-[var(--ink-primary)]">
+                          {selectedStudent.username}
+                        </strong>
+                      </span>
+                      <span>
+                        SĐT Phụ huynh:{" "}
+                        <strong className="text-[var(--ink-primary)]">
+                          {selectedStudent.parent_phone || "Chưa cập nhật"}
+                        </strong>
+                      </span>
+                      {selectedStudent.target_band != null && (
+                        <span>
+                          Mục tiêu:{" "}
+                          <strong className="text-[var(--ink-primary)]">
+                            Band {selectedStudent.target_band}
+                          </strong>
+                        </span>
+                      )}
+                    </CardDescription>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={resettingId === selectedStudent.id}
+                    onClick={() => handleResetPassword(selectedStudent)}
+                  >
+                    {resettingId === selectedStudent.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <KeyRound className="h-3.5 w-3.5" />
+                    )}
+                    Đặt lại mật khẩu
+                  </Button>
+                </CardHeader>
+
+                {(resetError || resetNotice) && (
+                  <CardContent className="pt-0">
+                    {resetError && (
+                      <p className="text-xs font-medium text-red-600">
+                        {resetError}
+                      </p>
+                    )}
+                    {resetNotice && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950">
+                        <span>
+                          Mật khẩu tạm mới của <strong>{resetNotice.fullName}</strong>:{" "}
+                          <strong className="font-mono">
+                            {resetNotice.temporaryPassword}
+                          </strong>
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleCopyResetZalo}
+                        >
+                          {copiedZalo ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          {copiedZalo ? "Đã copy!" : "Copy gửi Zalo"}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                )}
+              </Card>
+
+              {/* Submission History Table */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    Lịch sử làm bài &amp; nộp bài ({selectedStudentSubmissions.length})
+                  </CardTitle>
+                  <CardDescription>
+                    Theo dõi thời gian làm bài, cảnh báo chống gian lận và mở thẳng Bàn duyệt 30 giây.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {selectedStudentSubmissions.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-[var(--border-hairline)] py-8 text-center text-sm text-[var(--ink-muted)]">
+                      Học sinh này chưa có lượt làm bài nào trong lớp.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {selectedStudentSubmissions.map((sub) => {
+                        const assignment = assignmentMap.get(sub.assignment_id);
+                        const meta = STATUS_META[sub.status];
+                        const durationMin =
+                          sub.server_duration_seconds != null
+                            ? Math.max(1, Math.round(sub.server_duration_seconds / 60))
+                            : null;
+                        const hasAntiCheatFlag =
+                          sub.paste_attempts_blocked > 0 ||
+                          sub.tab_switches_count > 0;
+
+                        return (
+                          <div
+                            key={sub.id}
+                            className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                                    {assignment?.title || "Bài thi IELTS Writing"}
+                                  </span>
+                                  <Badge variant={meta.variant}>{meta.label}</Badge>
+                                  {sub.overall_band != null && (
+                                    <Badge variant="emerald">
+                                      Band {sub.overall_band.toFixed(1)}
+                                    </Badge>
+                                  )}
+                                </div>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--ink-muted)]">
+                                  <span>
+                                    Nộp lúc:{" "}
+                                    {new Date(sub.created_at).toLocaleString("vi-VN")}
+                                  </span>
+                                  <span>{sub.word_count} từ</span>
+                                  {durationMin != null && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <Clock className="h-3 w-3" aria-hidden="true" />
+                                      {durationMin} phút
+                                    </span>
+                                  )}
+                                </div>
+
+                                {hasAntiCheatFlag && (
+                                  <div className="mt-2 inline-flex items-center gap-1.5 rounded bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900">
+                                    <AlertTriangle
+                                      className="h-3.5 w-3.5 text-amber-600"
+                                      aria-hidden="true"
+                                    />
+                                    Chống gian lận: {sub.paste_attempts_blocked} lần dán
+                                    • {sub.tab_switches_count} lần chuyển tab
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                {sub.status !== "STARTED" && (
+                                  <Link
+                                    href={`/dashboard/grade/${sub.id}`}
+                                    className="cg-pressable inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-on-primary)]"
+                                  >
+                                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {sub.status === "SUBMITTED"
+                                      ? "Chấm AI & Duyệt"
+                                      : "Mở bàn duyệt 30s"}
+                                  </Link>
+                                )}
+                                {sub.status === "TEACHER_APPROVED" &&
+                                  sub.public_report_slug && (
+                                    <Link
+                                      href={`/report/${sub.public_report_slug}`}
+                                      target="_blank"
+                                      className="cg-pressable inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+                                    >
+                                      Báo cáo PH
+                                      <ExternalLink
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                      />
+                                    </Link>
+                                  )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Missing Assignments for this Student */}
+              {missingAssignments.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">
+                      Bài tập chưa nộp ({missingAssignments.length})
+                    </CardTitle>
+                    <CardDescription>
+                      Copy nhanh link phòng thi để nhắc {selectedStudent.full_name} hoàn thành bài.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {missingAssignments.map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 px-3 py-2.5 text-xs"
+                      >
+                        <div>
+                          <span className="font-semibold text-[var(--ink-primary)]">
+                            {a.title}
+                          </span>
+                          <span className="ml-2 text-[var(--ink-muted)]">
+                            ({a.task_type === "TASK_1" ? "Task 1" : "Task 2"} •{" "}
+                            {a.time_limit_minutes} phút)
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleCopyExamLink(a.share_slug)}
+                        >
+                          {copiedSlug === a.share_slug ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          {copiedSlug === a.share_slug
+                            ? "Đã copy link!"
+                            : "Copy link đề"}
+                        </Button>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
