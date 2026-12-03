@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  CreditCard,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -82,6 +89,7 @@ interface BillingWorkspaceProps {
     accountName: string;
   };
   transactions: PaymentHistoryItem[];
+  isDemoBilling?: boolean;
 }
 
 export function BillingWorkspace({
@@ -92,6 +100,7 @@ export function BillingWorkspace({
   initialPlan,
   bankInfo,
   transactions,
+  isDemoBilling = false,
 }: BillingWorkspaceProps) {
   const defaultPkg =
     PACKAGES.find((p) =>
@@ -121,6 +130,31 @@ export function BillingWorkspace({
 
   return (
     <div className="space-y-8">
+      {isDemoBilling && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <AlertTriangle
+            className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="font-bold">
+              CHẾ ĐỘ DEMO THANH TOÁN — CHƯA KẾT NỐI NGÂN HÀNG THẬT
+            </p>
+            <p className="mt-0.5 text-xs text-amber-900">
+              Mã QR và số tài khoản hiển thị bên dưới đang dùng thông tin giả lập để xem trước luồng nạp gói.{" "}
+              <strong>Vui lòng KHÔNG chuyển tiền thật</strong> cho đến khi hệ thống được cấu hình{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
+                VIETQR_ACCOUNT_NO
+              </code>{" "}
+              và{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
+                SEPAY_WEBHOOK_SECRET
+              </code>.
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">

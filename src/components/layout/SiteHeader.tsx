@@ -24,7 +24,7 @@ interface SiteHeaderProps {
 const TEACHER_NAV_ITEMS = [
   { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
   { href: "/dashboard/classes", label: "Lớp học", icon: Users },
-  { href: "/dashboard/grade/preview", label: "Bàn duyệt bài 30s", icon: BookOpen },
+  { href: "/dashboard/grade/preview", label: "Duyệt 30s (Demo)", icon: BookOpen },
   { href: "/dashboard/billing", label: "Nạp lượt & Gói", icon: CreditCard },
 ] as const;
 

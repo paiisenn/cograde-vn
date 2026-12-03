@@ -67,6 +67,10 @@ export default async function TeacherBillingPage({
     }));
   }
 
+  const isDemoBilling =
+    !(process.env.VIETQR_ACCOUNT_NO || process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NUMBER) ||
+    !process.env.SEPAY_WEBHOOK_SECRET;
+
   const bankInfo = {
     bankBin:
       process.env.VIETQR_BANK_BIN ||
@@ -101,6 +105,7 @@ export default async function TeacherBillingPage({
           initialPlan={plan}
           bankInfo={bankInfo}
           transactions={transactions}
+          isDemoBilling={isDemoBilling}
         />
       </main>
     </div>

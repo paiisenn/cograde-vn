@@ -25,6 +25,9 @@ export default async function GradePreviewPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <SiteHeader role="teacher" />
+      <div className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs font-medium text-amber-950">
+        <strong>CHẾ ĐỘ DEMO — BÀI VIẾT MẪU:</strong> Giao diện dùng thử bàn duyệt 30 giây (không ghi vào cơ sở dữ liệu). Để chấm &amp; duyệt bài thật của học sinh, hãy mở trực tiếp bài nộp trong <strong>Tổng quan</strong> hoặc <strong>Chi tiết lớp học</strong>.
+      </div>
       <main id="main-content">
         <TeacherStudio
           submissionId={sample.id}
