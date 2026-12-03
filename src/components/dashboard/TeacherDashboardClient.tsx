@@ -219,6 +219,7 @@ export function TeacherDashboardClient({
           <OnboardingGuideModal />
 
           <Link
+            data-tour="tour-grade-btn"
             href={
               latestPendingSubmission
                 ? `/dashboard/grade/${latestPendingSubmission.id}`
@@ -245,7 +246,7 @@ export function TeacherDashboardClient({
 
       {/* 3 Core KPI Cards (Credits, Class Quota V2, VietQR Code) */}
       <div className="grid gap-5 md:grid-cols-3">
-        <Card>
+        <Card data-tour="tour-credits-card">
           <CardHeader>
             <CardDescription>Lượt chấm còn lại</CardDescription>
             <CardTitle className="tabular-score text-3xl">
@@ -270,7 +271,7 @@ export function TeacherDashboardClient({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-tour="tour-classes-card">
           <CardHeader>
             <CardDescription>Lớp học đang hoạt động</CardDescription>
             <CardTitle className="tabular-score text-3xl">
@@ -542,6 +543,7 @@ export function TeacherDashboardClient({
               </p>
             </div>
             <Button
+              data-tour="tour-assignments-section"
               size="sm"
               onClick={() => setShowCreateForm((prev) => !prev)}
             >
