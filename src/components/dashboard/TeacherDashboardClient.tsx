@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { OnboardingGuideModal } from "@/components/dashboard/OnboardingGuideModal";
 import { cn } from "@/lib/utils";
 
 export interface TeacherProfileData {
@@ -98,6 +99,10 @@ export function TeacherDashboardClient({
   );
 
   const activeClassesCount = initialClasses.filter((c) => !c.is_archived).length;
+  const latestPendingSubmission =
+    submissions.find(
+      (s) => s.status === "AI_GRADED" || s.status === "SUBMITTED"
+    ) ?? null;
   const activeAnalytics =
     initialAnalytics.find((a) => a.classId === analyticsClassId) ??
     initialAnalytics[0] ??
@@ -211,11 +216,19 @@ export function TeacherDashboardClient({
             {dbConnected ? "Supabase Cloud Live" : "Local Fallback"}
           </Badge>
 
+          <OnboardingGuideModal />
+
           <Link
-            href="/dashboard/grade/preview"
+            href={
+              latestPendingSubmission
+                ? `/dashboard/grade/${latestPendingSubmission.id}`
+                : "/dashboard/grade/preview"
+            }
             className="cg-pressable inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)]"
           >
-            Mở bàn duyệt bài 30s
+            {latestPendingSubmission
+              ? "Duyệt bài mới nhất (30s)"
+              : "Duyệt bài 30s (Demo)"}
           </Link>
 
           <form action="/api/auth/signout" method="POST">
