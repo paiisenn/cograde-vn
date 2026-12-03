@@ -38,7 +38,7 @@ export default async function TeacherClassesPage() {
       supabase
         .from("classes")
         .select(
-          "id, name, class_code, target_band, description, is_archived, students(count)"
+          "id, name, class_code, target_band, description, is_archived, students(count), assignments(count)"
         )
         .eq("teacher_id", user.id)
         .order("created_at", { ascending: false }),
@@ -52,6 +52,9 @@ export default async function TeacherClassesPage() {
 
     initialClasses = (classes ?? []).map((cls) => {
       const rawStudents = cls.students as Array<{ count?: number }> | undefined;
+      const rawAssignments = cls.assignments as
+        | Array<{ count?: number }>
+        | undefined;
       return {
         id: String(cls.id),
         name: String(cls.name),
@@ -60,6 +63,7 @@ export default async function TeacherClassesPage() {
         description: cls.description ? String(cls.description) : null,
         is_archived: Boolean(cls.is_archived),
         student_count: rawStudents?.[0]?.count ?? 0,
+        assignment_count: rawAssignments?.[0]?.count ?? 0,
       };
     });
 
