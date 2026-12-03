@@ -13,7 +13,21 @@ import {
  * and Student (`/student/**`) workspaces.
  */
 export async function middleware(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const isTeacherArea = pathname.startsWith("/dashboard");
+  const isStudentArea = pathname.startsWith("/student");
+
+  // Security Layer 3 (Fail-Closed): Never allow unauthenticated access to protected areas
+  // even if Supabase environment variables are missing or misconfigured.
   if (!isSupabaseConfigured()) {
+    if (isTeacherArea || isStudentArea) {
+      const loginUrl = new URL("/login", request.url);
+      if (isStudentArea) {
+        loginUrl.searchParams.set("tab", "student");
+      }
+      loginUrl.searchParams.set("redirect", `${pathname}${search}`);
+      return NextResponse.redirect(loginUrl);
+    }
     return NextResponse.next();
   }
 
@@ -54,10 +68,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
-  const isTeacherArea = pathname.startsWith("/dashboard");
-  const isStudentArea = pathname.startsWith("/student");
-
   if (!user && (isTeacherArea || isStudentArea)) {
     const loginUrl = new URL("/login", request.url);
     if (isStudentArea) {
@@ -82,6 +92,15 @@ export async function middleware(request: NextRequest) {
 
     if (isStudentArea && role === "teacher") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+
+    if (pathname === "/login") {
+      return NextResponse.redirect(
+        new URL(
+          role === "student" ? "/student/dashboard" : "/dashboard",
+          request.url
+        )
+      );
     }
   }
 

@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { TeacherStudio } from "@/components/editor/TeacherStudio";
 import { SAMPLE_STUDIO_SUBMISSION } from "@/lib/demo/sample-grading";
+import { getAuthenticatedUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Bàn duyệt bài 30 giây — CoGrade.vn",
+  title: "Bàn duyệt bài 30 giây (Demo) — CoGrade.vn",
   description:
     "Giao diện Split-Screen duyệt bài IELTS Writing 30 giây với highlight 4 màu an toàn và xem trước Thẻ Zalo 4:5.",
 };
 
-export default function GradePreviewPage() {
+export default async function GradePreviewPage() {
+  const { user, role } = await getAuthenticatedUser();
+  if (!user) {
+    redirect("/login?redirect=/dashboard/grade/preview");
+  }
+  if (role === "student") {
+    redirect("/student/dashboard");
+  }
+
   const sample = SAMPLE_STUDIO_SUBMISSION;
 
   return (

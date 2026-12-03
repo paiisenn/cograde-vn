@@ -8,6 +8,7 @@ import {
   FileCheck2,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -109,34 +110,47 @@ export function SiteHeader({ role }: SiteHeaderProps) {
           )}
 
           {activeRole === "teacher" && (
-            <nav
-              aria-label="Điều hướng Giáo viên"
-              className="flex items-center gap-1 overflow-x-auto"
-            >
-              {TEACHER_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  item.href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : pathname.startsWith(item.href);
+            <div className="flex min-w-0 items-center gap-2">
+              <nav
+                aria-label="Điều hướng Giáo viên"
+                className="flex items-center gap-1 overflow-x-auto"
+              >
+                {TEACHER_NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    item.href === "/dashboard"
+                      ? pathname === "/dashboard"
+                      : pathname.startsWith(item.href);
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "cg-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md px-3.5 text-sm font-medium",
-                      isActive
-                        ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]"
-                        : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "cg-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md px-3.5 text-sm font-medium",
+                        isActive
+                          ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]"
+                          : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <form action="/api/auth/signout" method="POST" className="shrink-0">
+                <button
+                  type="submit"
+                  title="Đăng xuất tài khoản Giáo viên"
+                  className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Đăng xuất</span>
+                </button>
+              </form>
+            </div>
           )}
 
           {activeRole === "student" && (
@@ -156,13 +170,25 @@ export function SiteHeader({ role }: SiteHeaderProps) {
                   </Badge>
                 </>
               ) : (
-                <Link
-                  href="/student/dashboard"
-                  className="cg-pressable inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-on-primary)]"
-                >
-                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                  <span>Cổng Học sinh</span>
-                </Link>
+                <>
+                  <Link
+                    href="/student/dashboard"
+                    className="cg-pressable inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-on-primary)]"
+                  >
+                    <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                    <span>Cổng Học sinh</span>
+                  </Link>
+                  <form action="/api/auth/signout" method="POST" className="shrink-0">
+                    <button
+                      type="submit"
+                      title="Đăng xuất tài khoản Học sinh"
+                      className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">Đăng xuất</span>
+                    </button>
+                  </form>
+                </>
               )}
             </div>
           )}
