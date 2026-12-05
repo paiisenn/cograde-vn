@@ -33,6 +33,7 @@ export default async function TeacherDashboardPage() {
       "Giáo viên IELTS",
     brand_color: "#0F172A",
     brand_logo_url: null,
+    teacher_style_note: "",
     credits_remaining: 15,
     plan_tier: "free",
     payment_code: "CG00000000",
@@ -83,7 +84,20 @@ export default async function TeacherDashboardPage() {
       ]);
 
     if (teacherRes.data) {
-      teacher = teacherRes.data as TeacherProfileData;
+      teacher = {
+        ...(teacherRes.data as TeacherProfileData),
+        teacher_style_note: "",
+      };
+    }
+
+    // Safely load optional V3.1 teacher_style_note column if migration 002 is applied
+    const styleNoteRes = await supabase
+      .from("teachers")
+      .select("teacher_style_note")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!styleNoteRes.error && styleNoteRes.data?.teacher_style_note) {
+      teacher.teacher_style_note = String(styleNoteRes.data.teacher_style_note);
     }
     classes = (classesRes.data ?? []) as DashboardClassRow[];
     students = (studentsRes.data ?? []) as DashboardStudentRow[];

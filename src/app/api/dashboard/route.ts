@@ -42,6 +42,11 @@ const UpdateBrandSchema = z
       .regex(/^https:\/\/[^\s"'<>]+$/, "Logo URL phải bắt đầu bằng https://")
       .nullable()
       .optional(),
+    teacherStyleNote: z
+      .string()
+      .trim()
+      .max(240, "Ghi chú phong cách chấm AI tối đa 240 ký tự.")
+      .optional(),
   })
   .strict();
 
@@ -320,20 +325,40 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const { data, error } = await supabase
+    const baseUpdate = {
+      display_name: parsed.data.displayName,
+      brand_color: parsed.data.brandColor,
+      ...(parsed.data.brandLogoUrl !== undefined
+        ? { brand_logo_url: parsed.data.brandLogoUrl }
+        : {}),
+    };
+
+    const fullUpdate =
+      parsed.data.teacherStyleNote !== undefined
+        ? { ...baseUpdate, teacher_style_note: parsed.data.teacherStyleNote }
+        : baseUpdate;
+
+    const firstAttempt = await supabase
       .from("teachers")
-      .update({
-        display_name: parsed.data.displayName,
-        brand_color: parsed.data.brandColor,
-        ...(parsed.data.brandLogoUrl !== undefined
-          ? { brand_logo_url: parsed.data.brandLogoUrl }
-          : {}),
-      })
+      .update(fullUpdate)
+      .eq("id", user.id)
+      .select("display_name, brand_color, brand_logo_url, teacher_style_note")
+      .single();
+
+    if (!firstAttempt.error && firstAttempt.data) {
+      revalidatePath("/dashboard");
+      return NextResponse.json({ ok: true, data: firstAttempt.data });
+    }
+
+    // Graceful fallback if migration 002 (teacher_style_note column) hasn't been applied yet
+    const fallback = await supabase
+      .from("teachers")
+      .update(baseUpdate)
       .eq("id", user.id)
       .select("display_name, brand_color, brand_logo_url")
       .single();
 
-    if (error || !data) {
+    if (fallback.error || !fallback.data) {
       return NextResponse.json(
         {
           ok: false,
@@ -347,7 +372,14 @@ export async function PATCH(request: Request) {
     }
 
     revalidatePath("/dashboard");
-    return NextResponse.json({ ok: true, data });
+    return NextResponse.json({
+      ok: true,
+      data: {
+        ...fallback.data,
+        teacher_style_note: parsed.data.teacherStyleNote ?? "",
+        migrationPending: true,
+      },
+    });
   } catch {
     return NextResponse.json(
       {

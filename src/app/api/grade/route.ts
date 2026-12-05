@@ -119,7 +119,30 @@ export async function POST(request: Request) {
   }
 
   try {
-    const gradingResult = await runGradingPipeline(parsed.data);
+    // Auto-inject saved Teacher Style Note from DB if caller didn't override it
+    let resolvedStyleNote = parsed.data.teacherStyleNote;
+    if (!resolvedStyleNote) {
+      const adminForStyle = createAdminSupabaseClient();
+      if (adminForStyle) {
+        const { data: teacherRow } = await adminForStyle
+          .from("teachers")
+          .select("teacher_style_note")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (
+          teacherRow &&
+          typeof teacherRow.teacher_style_note === "string" &&
+          teacherRow.teacher_style_note.trim().length > 0
+        ) {
+          resolvedStyleNote = teacherRow.teacher_style_note.trim().slice(0, 240);
+        }
+      }
+    }
+
+    const gradingResult = await runGradingPipeline({
+      ...parsed.data,
+      teacherStyleNote: resolvedStyleNote,
+    });
 
     if (parsed.data.submissionId) {
       const admin = createAdminSupabaseClient();

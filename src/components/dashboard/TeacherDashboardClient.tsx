@@ -35,10 +35,29 @@ export interface TeacherProfileData {
   display_name: string;
   brand_color: string;
   brand_logo_url: string | null;
+  teacher_style_note?: string;
   credits_remaining: number;
   plan_tier: "free" | "class_plus" | "pro";
   payment_code: string;
 }
+
+const STYLE_NOTE_PRESETS = [
+  {
+    label: "Chấm chặt chuẩn IDP",
+    value:
+      "Chấm chặt chuẩn IDP/BC, trừ rõ lỗi chia động từ, mạo từ và lập luận thiếu ví dụ cụ thể.",
+  },
+  {
+    label: "Khích lệ học sinh mất gốc",
+    value:
+      "Ưu tiên sửa 4-5 lỗi ngữ pháp cốt lõi dễ hiểu, nhận xét gửi phụ huynh nhẹ nhàng và khích lệ tiến bộ.",
+  },
+  {
+    label: "Nâng từ vựng Band 7.5+",
+    value:
+      "Tập trung thay thế từ vựng phổ thông bằng collocation học thuật tự nhiên chuẩn Band 7.5+, tránh sáo rỗng.",
+  },
+] as const;
 
 interface TeacherDashboardClientProps {
   initialTeacher: TeacherProfileData;
@@ -70,9 +89,12 @@ export function TeacherDashboardClient({
   const [assignments, setAssignments] = useState(initialAssignments);
   const [submissions] = useState(initialSubmissions);
 
-  // White-label brand editor state
+  // White-label brand & AI Style Note editor state
   const [brandName, setBrandName] = useState(initialTeacher.display_name);
   const [brandColor, setBrandColor] = useState(initialTeacher.brand_color);
+  const [styleNote, setStyleNote] = useState(
+    initialTeacher.teacher_style_note ?? ""
+  );
   const [savingBrand, setSavingBrand] = useState(false);
   const [brandMessage, setBrandMessage] = useState<string | null>(null);
 
@@ -118,11 +140,17 @@ export function TeacherDashboardClient({
         body: JSON.stringify({
           displayName: brandName.trim(),
           brandColor: brandColor.trim(),
+          teacherStyleNote: styleNote.trim(),
         }),
       });
       const json = (await res.json()) as {
         ok: boolean;
-        data?: { display_name: string; brand_color: string };
+        data?: {
+          display_name: string;
+          brand_color: string;
+          teacher_style_note?: string;
+          migrationPending?: boolean;
+        };
         error?: { messageVi?: string };
       };
       if (!res.ok || !json.ok || !json.data) {
@@ -135,8 +163,13 @@ export function TeacherDashboardClient({
         ...prev,
         display_name: json.data!.display_name,
         brand_color: json.data!.brand_color,
+        teacher_style_note: json.data!.teacher_style_note ?? styleNote.trim(),
       }));
-      setBrandMessage("Đã lưu cấu hình thương hiệu White-Label.");
+      setBrandMessage(
+        json.data.migrationPending
+          ? "Đã lưu thương hiệu. Hãy chạy migration 002_v3_1_prompts_and_style.sql trên Supabase để lưu vĩnh viễn Phong cách chấm AI."
+          : "Đã lưu cấu hình thương hiệu & Phong cách chấm AI."
+      );
     } catch {
       setBrandMessage("Kết nối gián đoạn. Vui lòng thử lại.");
     } finally {
@@ -796,8 +829,43 @@ export function TeacherDashboardClient({
               </div>
             </div>
 
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="teacher-style-note"
+                  className="block text-xs font-semibold text-[var(--ink-primary)]"
+                >
+                  Phong cách chấm AI (Teacher Style Note)
+                </label>
+                <span className="tabular-score text-[11px] text-[var(--ink-muted)]">
+                  {styleNote.length}/240
+                </span>
+              </div>
+              <textarea
+                id="teacher-style-note"
+                rows={3}
+                maxLength={240}
+                value={styleNote}
+                onChange={(e) => setStyleNote(e.target.value)}
+                placeholder="VD: Chấm chặt lỗi ngữ pháp cơ bản, nhận xét gửi phụ huynh nhẹ nhàng..."
+                className="mt-1 block w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)]"
+              />
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {STYLE_NOTE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setStyleNote(preset.value)}
+                    className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--ink-primary)]"
+                  >
+                    + {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Button type="submit" disabled={savingBrand} className="w-full">
-              {savingBrand ? "Đang lưu..." : "Lưu cấu hình thương hiệu"}
+              {savingBrand ? "Đang lưu..." : "Lưu thương hiệu & Phong cách AI"}
             </Button>
 
             {brandMessage && (
