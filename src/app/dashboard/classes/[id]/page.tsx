@@ -8,9 +8,12 @@ import {
   type ClassDetailInfo,
   type ClassDetailSkillAttempt,
   type ClassDetailSkillQuiz,
+  type ClassDetailSpeakingSubmission,
+  type ClassDetailSpeakingTask,
   type ClassDetailStudent,
   type ClassDetailSubmission,
 } from "@/components/classes/ClassDetailClient";
+import { SpeakingEvaluationSchema } from "@/lib/speaking/speaking-schema";
 import { isAiConfigured } from "@/lib/ai/pipeline";
 import {
   createServerSupabaseClient,
@@ -44,6 +47,8 @@ export default async function ClassDetailPage({
   let submissions: ClassDetailSubmission[] = [];
   let skillQuizzes: ClassDetailSkillQuiz[] = [];
   let skillAttempts: ClassDetailSkillAttempt[] = [];
+  let speakingTasks: ClassDetailSpeakingTask[] = [];
+  let speakingSubmissions: ClassDetailSpeakingSubmission[] = [];
 
   if (UUID_REGEX.test(id)) {
     const supabase = await createServerSupabaseClient();
@@ -72,6 +77,8 @@ export default async function ClassDetailPage({
           submissionsRes,
           quizzesRes,
           attemptsRes,
+          speakingTasksRes,
+          speakingSubsRes,
         ] = await Promise.all([
           supabase
             .from("students")
@@ -109,6 +116,22 @@ export default async function ClassDetailPage({
             .from("skill_attempts")
             .select(
               "id, quiz_id, student_id, student_name_input, correct_count, total_questions, band_score, created_at"
+            )
+            .eq("class_id", id)
+            .eq("teacher_id", user.id)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("speaking_tasks")
+            .select(
+              "id, part, title, prompt_text, prep_seconds, max_record_seconds, share_slug, is_active, created_at"
+            )
+            .eq("class_id", id)
+            .eq("teacher_id", user.id)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("speaking_submissions")
+            .select(
+              "id, task_id, student_id, student_name_input, transcript_text, duration_seconds, ai_draft_json, teacher_final_json, overall_band, status, created_at"
             )
             .eq("class_id", id)
             .eq("teacher_id", user.id)
@@ -184,6 +207,46 @@ export default async function ClassDetailPage({
             created_at: String(att.created_at),
           }));
         }
+
+        if (!speakingTasksRes.error) {
+          speakingTasks = (speakingTasksRes.data ?? []).map((t) => ({
+            id: String(t.id),
+            part:
+              t.part === "PART_1" || t.part === "PART_3" ? t.part : "PART_2",
+            title: String(t.title),
+            prompt_text: String(t.prompt_text ?? ""),
+            prep_seconds: Number(t.prep_seconds ?? 60),
+            max_record_seconds: Number(t.max_record_seconds ?? 120),
+            share_slug: String(t.share_slug),
+            is_active: Boolean(t.is_active),
+            created_at: String(t.created_at),
+          }));
+        }
+
+        if (!speakingSubsRes.error) {
+          speakingSubmissions = (speakingSubsRes.data ?? []).map((sub) => {
+            const rawEval = sub.teacher_final_json ?? sub.ai_draft_json;
+            const parsedEval = rawEval
+              ? SpeakingEvaluationSchema.safeParse(rawEval)
+              : null;
+            return {
+              id: String(sub.id),
+              task_id: String(sub.task_id),
+              student_id: sub.student_id ? String(sub.student_id) : null,
+              student_name_input: String(sub.student_name_input ?? "Học sinh"),
+              transcript_text: String(sub.transcript_text ?? ""),
+              duration_seconds: Number(sub.duration_seconds ?? 0),
+              evaluation: parsedEval?.success ? parsedEval.data : null,
+              overall_band:
+                sub.overall_band != null ? Number(sub.overall_band) : null,
+              status:
+                sub.status === "TEACHER_APPROVED" || sub.status === "AI_GRADED"
+                  ? sub.status
+                  : "SUBMITTED",
+              created_at: String(sub.created_at),
+            };
+          });
+        }
       }
     }
   }
@@ -219,6 +282,8 @@ export default async function ClassDetailPage({
             submissions={submissions}
             skillQuizzes={skillQuizzes}
             skillAttempts={skillAttempts}
+            speakingTasks={speakingTasks}
+            speakingSubmissions={speakingSubmissions}
             initialStudentId={initialStudentId}
             aiConfigured={isAiConfigured()}
           />

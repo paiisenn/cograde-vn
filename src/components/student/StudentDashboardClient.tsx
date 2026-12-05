@@ -53,6 +53,16 @@ export interface StudentSkillQuizItem {
   latest_total: number | null;
 }
 
+export interface StudentSpeakingTaskItem {
+  id: string;
+  part: string;
+  title: string;
+  share_slug: string;
+  max_record_seconds: number;
+  status: "NOT_SUBMITTED" | "SUBMITTED" | "GRADED";
+  overall_band: number | null;
+}
+
 interface StudentDashboardClientProps {
   studentName: string;
   username: string;
@@ -62,6 +72,7 @@ interface StudentDashboardClientProps {
   assignments: StudentAssignmentItem[];
   submissions: StudentSubmissionItem[];
   skillQuizzes?: StudentSkillQuizItem[];
+  speakingTasks?: StudentSpeakingTaskItem[];
 }
 
 export function StudentDashboardClient({
@@ -73,6 +84,7 @@ export function StudentDashboardClient({
   assignments,
   submissions,
   skillQuizzes = [],
+  speakingTasks = [],
 }: StudentDashboardClientProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -353,6 +365,56 @@ export function StudentDashboardClient({
                   className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-on-primary)]"
                 >
                   {qz.latest_band != null ? "Làm lại bài" : "Bắt đầu làm bài"}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* IELTS Speaking Tasks assigned to student's class */}
+      {speakingTasks.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <BookOpenCheck className="h-4 w-4 text-[var(--brand-accent-ink)]" />
+              Bài luyện IELTS Speaking ({speakingTasks.length})
+            </CardTitle>
+            <CardDescription>
+              Thu âm trực tiếp trên điện thoại/máy tính — điểm Band hiển thị sau khi Giáo viên duyệt.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {speakingTasks.map((t) => (
+              <div
+                key={t.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">{t.part.replace("_", " ")}</Badge>
+                    <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                      {t.title}
+                    </span>
+                    {t.status === "GRADED" && t.overall_band != null ? (
+                      <Badge variant="emerald">
+                        Band {t.overall_band.toFixed(1)}
+                      </Badge>
+                    ) : t.status === "SUBMITTED" ? (
+                      <Badge variant="vocab">Đã nộp · Chờ GV duyệt</Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    Thu âm tối đa {t.max_record_seconds} giây
+                  </p>
+                </div>
+
+                <Link
+                  href={`/speak/${t.share_slug}`}
+                  className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-on-primary)]"
+                >
+                  {t.status === "NOT_SUBMITTED" ? "Thu âm ngay" : "Thu âm lại"}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>

@@ -46,6 +46,15 @@ import {
   CreateSkillQuizModal,
   type CreatedSkillQuizRow,
 } from "@/components/skills/CreateSkillQuizModal";
+import {
+  CreateSpeakingModal,
+  type CreatedSpeakingTaskRow,
+} from "@/components/speaking/CreateSpeakingModal";
+import { SpeakingReviewModal } from "@/components/speaking/SpeakingReviewModal";
+import type {
+  SpeakingEvaluation,
+  SpeakingPart,
+} from "@/lib/speaking/speaking-schema";
 
 export interface ClassDetailInfo {
   id: string;
@@ -116,6 +125,31 @@ export interface ClassDetailSkillAttempt {
   created_at: string;
 }
 
+export interface ClassDetailSpeakingTask {
+  id: string;
+  part: SpeakingPart;
+  title: string;
+  prompt_text: string;
+  prep_seconds: number;
+  max_record_seconds: number;
+  share_slug: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ClassDetailSpeakingSubmission {
+  id: string;
+  task_id: string;
+  student_id: string | null;
+  student_name_input: string;
+  transcript_text: string;
+  duration_seconds: number;
+  evaluation: SpeakingEvaluation | null;
+  overall_band: number | null;
+  status: "SUBMITTED" | "AI_GRADED" | "TEACHER_APPROVED";
+  created_at: string;
+}
+
 interface ClassDetailClientProps {
   classInfo: ClassDetailInfo;
   students: ClassDetailStudent[];
@@ -123,6 +157,8 @@ interface ClassDetailClientProps {
   submissions: ClassDetailSubmission[];
   skillQuizzes?: ClassDetailSkillQuiz[];
   skillAttempts?: ClassDetailSkillAttempt[];
+  speakingTasks?: ClassDetailSpeakingTask[];
+  speakingSubmissions?: ClassDetailSpeakingSubmission[];
   initialStudentId?: string;
   aiConfigured?: boolean;
 }
@@ -144,6 +180,8 @@ export function ClassDetailClient({
   submissions: initialSubmissions,
   skillQuizzes: initialSkillQuizzes = [],
   skillAttempts = [],
+  speakingTasks: initialSpeakingTasks = [],
+  speakingSubmissions: initialSpeakingSubs = [],
   initialStudentId,
   aiConfigured = false,
 }: ClassDetailClientProps) {
@@ -154,7 +192,14 @@ export function ClassDetailClient({
     useState<ClassDetailSubmission[]>(initialSubmissions);
   const [skillQuizzes, setSkillQuizzes] =
     useState<ClassDetailSkillQuiz[]>(initialSkillQuizzes);
+  const [speakingTasks, setSpeakingTasks] =
+    useState<ClassDetailSpeakingTask[]>(initialSpeakingTasks);
+  const [speakingSubmissions, setSpeakingSubmissions] =
+    useState<ClassDetailSpeakingSubmission[]>(initialSpeakingSubs);
   const [showCreateQuizModal, setShowCreateQuizModal] = useState(false);
+  const [showCreateSpeakingModal, setShowCreateSpeakingModal] = useState(false);
+  const [reviewingSpeaking, setReviewingSpeaking] =
+    useState<ClassDetailSpeakingSubmission | null>(null);
   const [activeTab, setActiveTab] = useState<"students" | "assignments">(
     "students"
   );
@@ -290,6 +335,17 @@ export function ClassDetailClient({
     for (const q of skillQuizzes) map.set(q.id, q);
     return map;
   }, [skillQuizzes]);
+
+  const speakingTaskMap = useMemo(() => {
+    const map = new Map<string, ClassDetailSpeakingTask>();
+    for (const t of speakingTasks) map.set(t.id, t);
+    return map;
+  }, [speakingTasks]);
+
+  const selectedStudentSpeakingSubs = useMemo(() => {
+    if (!selectedStudent) return [];
+    return speakingSubmissions.filter((s) => s.student_id === selectedStudent.id);
+  }, [selectedStudent, speakingSubmissions]);
 
   const selectedStudentSkillAttempts = useMemo(() => {
     if (!selectedStudent) return [];
@@ -649,6 +705,14 @@ export function ClassDetailClient({
           </Button>
           <Button
             type="button"
+            variant="outline"
+            onClick={() => setShowCreateSpeakingModal(true)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Speaking
+          </Button>
+          <Button
+            type="button"
             onClick={() => {
               setAssignmentError(null);
               setShowCreateAssignmentModal(true);
@@ -727,7 +791,7 @@ export function ClassDetailClient({
           }`}
         >
           <FileText className="h-4 w-4" aria-hidden="true" />
-          Đề bài của lớp ({assignments.length + skillQuizzes.length})
+          Đề bài của lớp ({assignments.length + skillQuizzes.length + speakingTasks.length})
         </button>
       </div>
 
@@ -1062,6 +1126,64 @@ export function ClassDetailClient({
                   </CardContent>
                 </Card>
 
+                {selectedStudentSpeakingSubs.length > 0 && (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base">
+                        Lịch sử IELTS Speaking ({selectedStudentSpeakingSubs.length})
+                      </CardTitle>
+                      <CardDescription>
+                        Xem transcript, chỉnh điểm 4 tiêu chí FC/LR/GRA/PR và duyệt trong 30 giây.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-2.5">
+                      {selectedStudentSpeakingSubs.map((sp) => {
+                        const t = speakingTaskMap.get(sp.task_id);
+                        return (
+                          <div
+                            key={sp.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs"
+                          >
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="secondary">
+                                  {t?.part.replace("_", " ") || "Speaking"}
+                                </Badge>
+                                <span className="font-semibold text-[var(--ink-primary)]">
+                                  {t?.title || "Bài thi IELTS Speaking"}
+                                </span>
+                                {sp.overall_band != null && (
+                                  <Badge variant="emerald">
+                                    Band {sp.overall_band.toFixed(1)}
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="mt-1 text-[var(--ink-muted)]">
+                                {sp.duration_seconds}s ·{" "}
+                                {sp.status === "TEACHER_APPROVED"
+                                  ? "Đã duyệt"
+                                  : sp.status === "AI_GRADED"
+                                    ? "AI đã chấm nháp"
+                                    : "Chờ chấm"}{" "}
+                                · {new Date(sp.created_at).toLocaleString("vi-VN")}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => setReviewingSpeaking(sp)}
+                            >
+                              {sp.status === "TEACHER_APPROVED"
+                                ? "Xem / Sửa điểm"
+                                : "Duyệt Speaking 30s"}
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+                )}
+
                 {selectedStudentSkillAttempts.length > 0 && (
                   <Card>
                     <CardHeader className="pb-3">
@@ -1158,6 +1280,102 @@ export function ClassDetailClient({
       {/* TAB 2: Class Assignments (Writing + Reading & Listening) */}
       {activeTab === "assignments" && (
         <div className="space-y-6">
+          {/* Speaking Tasks Card */}
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">
+                  Đề IELTS Speaking ({speakingTasks.length})
+                </CardTitle>
+                <CardDescription>
+                  Học sinh thu âm trực tiếp trên điện thoại/máy tính, AI chấm nháp 4 tiêu chí FC/LR/GRA/PR.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowCreateSpeakingModal(true)}
+              >
+                <Plus className="h-4 w-4" />
+                Giao đề Speaking
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {speakingTasks.length === 0 ? (
+                <p className="py-4 text-center text-xs text-[var(--ink-muted)]">
+                  Chưa có đề Speaking nào trong lớp này.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {speakingTasks.map((t) => {
+                    const count = speakingSubmissions.filter(
+                      (s) => s.task_id === t.id
+                    ).length;
+                    return (
+                      <div
+                        key={t.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary">
+                              {t.part.replace("_", " ")}
+                            </Badge>
+                            <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                              {t.title}
+                            </span>
+                            <Badge variant="emerald">{count} bài thu âm</Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                            Chuẩn bị: {t.prep_seconds}s · Thu tối đa:{" "}
+                            {t.max_record_seconds}s
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(
+                                  `${window.location.origin}/speak/${t.share_slug}`
+                                );
+                                setCopiedSlug(t.share_slug);
+                                setTimeout(() => setCopiedSlug(null), 2000);
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                          >
+                            {copiedSlug === t.share_slug ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                            {copiedSlug === t.share_slug
+                              ? "Đã copy link!"
+                              : "Copy link thu âm"}
+                          </Button>
+                          <Link
+                            href={`/speak/${t.share_slug}`}
+                            target="_blank"
+                            className="cg-pressable inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-hairline)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                          >
+                            Mở phòng thu
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-3">
               <div>
@@ -1353,6 +1571,64 @@ export function ClassDetailClient({
           </CardContent>
         </Card>
         </div>
+      )}
+
+      {/* MODAL 4: Create Speaking Task RIGHT INSIDE CLASS */}
+      {showCreateSpeakingModal && (
+        <CreateSpeakingModal
+          classId={classInfo.id}
+          className={classInfo.name}
+          onClose={() => setShowCreateSpeakingModal(false)}
+          onCreated={(created: CreatedSpeakingTaskRow) => {
+            setSpeakingTasks((prev) => [created, ...prev]);
+            setActiveTab("assignments");
+          }}
+        />
+      )}
+
+      {/* MODAL 5: 30s Speaking Review Studio */}
+      {reviewingSpeaking && (
+        <SpeakingReviewModal
+          submissionId={reviewingSpeaking.id}
+          studentName={reviewingSpeaking.student_name_input}
+          taskTitle={
+            speakingTaskMap.get(reviewingSpeaking.task_id)?.title ||
+            "IELTS Speaking"
+          }
+          initialEvaluation={
+            reviewingSpeaking.evaluation ?? {
+              transcript:
+                reviewingSpeaking.transcript_text ||
+                "(Chưa có transcript — Giáo viên có thể nhập ghi chú & chấm trực tiếp)",
+              overallBand: reviewingSpeaking.overall_band ?? 6.0,
+              criteria: {
+                fc: { band: 6.0, commentVi: "Tốc độ nói ổn định, cần giảm ngập ngừng." },
+                lr: { band: 6.0, commentVi: "Từ vựng rõ ý, nên thêm collocation tự nhiên." },
+                gra: { band: 6.0, commentVi: "Cấu trúc câu đúng cơ bản, cần thêm câu phức." },
+                pr: { band: 6.0, commentVi: "Phát âm dễ nghe, chú ý âm cuối." },
+              },
+              pronunciationNotesVi: "Chú ý trọng âm từ và âm cuối /s/, /ed/.",
+              teacherSummaryVi: "Học sinh đã hoàn thành bài nói.",
+              upgradedResponses: [],
+            }
+          }
+          onClose={() => setReviewingSpeaking(null)}
+          onApproved={(subId, band, finalEval) => {
+            setSpeakingSubmissions((prev) =>
+              prev.map((s) =>
+                s.id === subId
+                  ? {
+                      ...s,
+                      overall_band: band,
+                      evaluation: finalEval,
+                      transcript_text: finalEval.transcript,
+                      status: "TEACHER_APPROVED",
+                    }
+                  : s
+              )
+            );
+          }}
+        />
       )}
 
       {/* MODAL 3: Create Reading / Listening Quiz RIGHT INSIDE CLASS */}

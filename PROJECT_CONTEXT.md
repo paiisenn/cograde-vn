@@ -42,6 +42,7 @@
 - `/student/dashboard` — Cổng Học sinh (bài cần làm, lịch sử điểm đã duyệt, đổi mật khẩu lần đầu).
 - `/exam/[slug]` — Phòng thi Writing chống gian lận (HMAC-SHA256 token, chặn copy-paste, đếm chuyển tab, OCR bài viết tay).
 - `/quiz/[slug]` — Phòng thi IELTS Reading & Listening (Split-Screen Reading / Audio Listening, chấm 0 giây chuẩn Band IDP/BC, không lộ đáp án xuống client).
+- `/speak/[slug]` — Phòng thi IELTS Speaking AI (Prep Timer 60s, thu âm trực tiếp `MediaRecorder` / tải audio, Gemini 2.5 Flash chép lời & chấm 4 tiêu chí FC/LR/GRA/PR).
 - `/report/[slug]` — Phiếu báo cáo Phụ huynh công khai (chỉ mở khi `TEACHER_APPROVED`, lọc sạch PII) + xuất ảnh Thẻ Zalo 1080×1350px.
 
 ### API Endpoints (`src/app/api/`)
@@ -49,6 +50,7 @@
 - Classes & Students: `/api/classes`, `/api/classes/[id]`, `/api/classes/[id]/students`, `/api/classes/[id]/students/[studentId]/reset-password`
 - Prompt Library & OCR (V3.1): `/api/prompts` (GET/POST/DELETE), `/api/prompts/extract` (POST PDF/DOCX/TXT/Image)
 - Reading & Listening (V3.2): `/api/quizzes` (GET/POST), `/api/quizzes/[slug]/submit` (POST tự chấm 0s)
+- Speaking AI (V3.3): `/api/speaking` (GET/POST), `/api/speaking/[slug]/submit` (POST Audio Multimodal), `/api/speaking/submissions/[id]/approve` (PATCH duyệt 30s)
 - Dashboard & Grading: `/api/dashboard` (POST tạo đề, PATCH brand + `teacher_style_note`), `/api/grade` (auto-inject `teacher_style_note`), `/api/demo/grade`, `/api/submissions/[id]/approve`
 - Exam & Billing: `/api/exam/[slug]/start`, `/api/exam/[slug]/submit`, `/api/exam/[slug]/ocr`, `/api/webhooks/sepay`
 
@@ -56,11 +58,10 @@
 
 ## 4. Trạng thái Tiến độ & Roadmap
 - **V2 (GĐ 0 ➔ GĐ 5):** **HOÀN THÀNH 100%** & đã Deploy Production (`https://cograde-vn.vercel.app`), tối ưu Mobile-first (Bottom Tab Bar, Master-Detail, Studio Pane Switcher).
-- **V3.1 (ĐÃ HOÀN THÀNH):** Tài liệu & sơ đồ Mermaid tại `ghi-chu/features/v3.1-prompt-bank-style-batch.md` (Migration `002_v3_1_prompts_and_style.sql`).
-- **V3.2 (ĐÃ HOÀN THÀNH — 53/53 tests PASS):** IELTS Reading & Listening tự chấm 0 giây theo thang Band IDP/BC (`ghi-chu/features/v3.2-reading-listening.md`, Migration `003_v3_2_reading_listening.sql`).
-- **V3.3 ➔ V3.4 (Kế tiếp trên Trello `🚀 Roadmap V3`):**
-  - V3.3: IELTS Speaking AI (thu âm & chấm 4 tiêu chí).
-  - V3.4: Hàng chờ gửi Zalo hàng loạt qua Zalo OA / ZNS chính chủ.
+- **V3.1 (ĐÃ HOÀN THÀNH):** Ngân hàng 24 đề, Upload/OCR PDF/DOCX/Ảnh, Teacher Style Note, Batch AI Grading (`ghi-chu/features/v3.1-prompt-bank-style-batch.md`, Migration `002_v3_1_prompts_and_style.sql`).
+- **V3.2 (ĐÃ HOÀN THÀNH):** IELTS Reading & Listening tự chấm 0 giây (`ghi-chu/features/v3.2-reading-listening.md`, Migration `003_v3_2_reading_listening.sql`).
+- **V3.3 (ĐÃ HOÀN THÀNH — 55/55 tests PASS):** IELTS Speaking AI thu âm + chấm 4 tiêu chí FC/LR/GRA/PR + duyệt 30s (`ghi-chu/features/v3.3-speaking-ai.md`, Migration `004_v3_3_speaking_ai.sql`).
+- **V3.4 (Kế tiếp trên Trello `🚀 Roadmap V3`):** Hàng chờ gửi Zalo hàng loạt qua Zalo OA / ZNS chính chủ.
 
 ---
 

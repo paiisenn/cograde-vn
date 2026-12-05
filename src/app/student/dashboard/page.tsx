@@ -4,6 +4,7 @@ import {
   StudentDashboardClient,
   type StudentAssignmentItem,
   type StudentSkillQuizItem,
+  type StudentSpeakingTaskItem,
   type StudentSubmissionItem,
 } from "@/components/student/StudentDashboardClient";
 import {
@@ -33,6 +34,7 @@ export default async function StudentDashboardPage() {
   let assignments: StudentAssignmentItem[] = [];
   let submissions: StudentSubmissionItem[] = [];
   let skillQuizzes: StudentSkillQuizItem[] = [];
+  let speakingTasks: StudentSpeakingTaskItem[] = [];
 
   const supabase = await createServerSupabaseClient();
   if (supabase) {
@@ -54,6 +56,8 @@ export default async function StudentDashboardPage() {
         { data: studentSubs },
         classQuizzesRes,
         studentAttemptsRes,
+        classSpeakingRes,
+        studentSpeakingSubsRes,
       ] = await Promise.all([
         supabase
           .from("classes")
@@ -82,6 +86,17 @@ export default async function StudentDashboardPage() {
         supabase
           .from("skill_attempts")
           .select("quiz_id, correct_count, total_questions, band_score")
+          .eq("student_id", student.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("speaking_tasks")
+          .select("id, part, title, share_slug, max_record_seconds")
+          .eq("class_id", student.class_id)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("speaking_submissions")
+          .select("task_id, overall_band, status")
           .eq("student_id", student.id)
           .order("created_at", { ascending: false }),
       ]);
@@ -185,6 +200,43 @@ export default async function StudentDashboardPage() {
           };
         });
       }
+
+      if (!classSpeakingRes.error) {
+        const latestSpByTask = new Map<
+          string,
+          { status: string; overall_band: number | null }
+        >();
+        if (!studentSpeakingSubsRes.error) {
+          for (const sp of studentSpeakingSubsRes.data ?? []) {
+            if (!latestSpByTask.has(sp.task_id)) {
+              latestSpByTask.set(sp.task_id, {
+                status: String(sp.status),
+                overall_band:
+                  sp.status === "TEACHER_APPROVED" && sp.overall_band != null
+                    ? Number(sp.overall_band)
+                    : null,
+              });
+            }
+          }
+        }
+
+        speakingTasks = (classSpeakingRes.data ?? []).map((t) => {
+          const sp = latestSpByTask.get(t.id);
+          return {
+            id: String(t.id),
+            part: String(t.part || "PART_2"),
+            title: String(t.title),
+            share_slug: String(t.share_slug),
+            max_record_seconds: Number(t.max_record_seconds ?? 120),
+            status: sp
+              ? sp.status === "TEACHER_APPROVED"
+                ? "GRADED"
+                : "SUBMITTED"
+              : "NOT_SUBMITTED",
+            overall_band: sp?.overall_band ?? null,
+          };
+        });
+      }
     }
   }
 
@@ -204,6 +256,7 @@ export default async function StudentDashboardPage() {
           assignments={assignments}
           submissions={submissions}
           skillQuizzes={skillQuizzes}
+          speakingTasks={speakingTasks}
         />
       </main>
     </div>
