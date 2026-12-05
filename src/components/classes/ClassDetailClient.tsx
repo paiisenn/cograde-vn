@@ -37,6 +37,7 @@ import {
   parseExcelStudentPaste,
   type ProvisionedStudentCard,
 } from "@/lib/classes/student-utils";
+import { PromptBankPicker } from "@/components/assignments/PromptBankPicker";
 
 export interface ClassDetailInfo {
   id: string;
@@ -1392,7 +1393,7 @@ export function ClassDetailClient({
           aria-labelledby="create-assignment-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
         >
-          <div className="w-full max-w-lg rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
@@ -1416,6 +1417,15 @@ export function ClassDetailClient({
             </div>
 
             <form onSubmit={handleCreateAssignment} className="mt-4 space-y-4">
+              <PromptBankPicker
+                onSelectPrompt={(picked) => {
+                  setAssignTitle(picked.title);
+                  setAssignTaskType(picked.taskType);
+                  setAssignPrompt(picked.promptText);
+                  setAssignTimeLimit(picked.recommendedMinutes);
+                }}
+              />
+
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <label className="text-xs font-semibold text-[var(--ink-secondary)]">

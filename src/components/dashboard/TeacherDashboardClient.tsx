@@ -27,6 +27,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { OnboardingGuideModal } from "@/components/dashboard/OnboardingGuideModal";
+import { PromptBankPicker } from "@/components/assignments/PromptBankPicker";
 import { cn } from "@/lib/utils";
 
 export interface TeacherProfileData {
@@ -560,6 +561,15 @@ export function TeacherDashboardClient({
               onSubmit={handleCreateAssignment}
               className="mt-5 space-y-4 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
             >
+              <PromptBankPicker
+                onSelectPrompt={(picked) => {
+                  setTitle(picked.title);
+                  setTaskType(picked.taskType);
+                  setPromptText(picked.promptText);
+                  setTimeLimitMinutes(picked.recommendedMinutes);
+                }}
+              />
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label
