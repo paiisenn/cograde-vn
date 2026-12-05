@@ -6,8 +6,10 @@
 
 ## 1. Thông tin Dự án & Hạ tầng
 - **Sản phẩm:** **CoGrade.vn** — Nền tảng Quản lý Lớp IELTS, Trợ giảng AI Chấm IELTS Writing 30 giây & Xuất Thẻ Báo Cáo Phụ Huynh Zalo 4:5 (1080×1350px, 100% White-Label) dành cho Giáo viên IELTS tại Việt Nam.
-- **Production Live:** https://cograde-vn.vercel.app (Vercel Project: `cograde-vn` / `prj_zSkjqFiM7JNKjd1O0L02FEeEYYjO`, Team: `team_UUWowVwT2LunaBZNEBK8Ouvb`)
-- **GitHub Repo:** `https://github.com/paiisenn/cograde-vn` (nhánh chính: `main`)
+- **Production Live:** https://cograde-vn.vercel.app (Vercel Project: `cograde-vn` / `prj_zSkjqFiM7JNKjd1O0L02FEeEYYjO`, Auto-Deploy từ `daohuynh05/cograde-vn` nhánh `main`)
+- **GitHub Repos:**
+  - `origin`: `https://github.com/paiisenn/cograde-vn` (repo chung với Tài)
+  - `vercel`: `https://github.com/daohuynh05/cograde-vn` (Private mirror gắn Auto-Deploy trực tiếp vào Vercel — luôn push cả `git push origin main` và `git push vercel main`)
 - **Supabase Cloud:** `https://xyqmgibfvytekexqdzkn.supabase.co` (đã chạy `supabase/migrations/001_cograde_v2_schema.sql`, bật RLS 100% trên 6 bảng)
 - **Trello Board:** `CoGrade.vn — Quản Lý Dự Án V2 (2 Tuần)` (`https://trello.com/b/qiJSWSg7/...`)
 - **Team:** 2 Fullstack devs — **Huỳnh** (`Huỳnh Đ.V`) & **Tài** (`Huỳnh Văn Tài`).
