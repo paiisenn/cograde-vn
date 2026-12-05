@@ -46,17 +46,19 @@
 ### API Endpoints (`src/app/api/`)
 - Auth: `/api/auth/register`, `/api/auth/signout`, `/auth/callback`
 - Classes & Students: `/api/classes`, `/api/classes/[id]`, `/api/classes/[id]/students`, `/api/classes/[id]/students/[studentId]/reset-password`
-- Dashboard & Grading: `/api/dashboard` (POST tạo đề, PATCH brand), `/api/grade`, `/api/demo/grade`, `/api/submissions/[id]/approve`
+- Prompt Library & OCR (V3.1): `/api/prompts` (GET/POST/DELETE), `/api/prompts/extract` (POST PDF/DOCX/TXT/Image)
+- Dashboard & Grading: `/api/dashboard` (POST tạo đề, PATCH brand + `teacher_style_note`), `/api/grade` (auto-inject `teacher_style_note`), `/api/demo/grade`, `/api/submissions/[id]/approve`
 - Exam & Billing: `/api/exam/[slug]/start`, `/api/exam/[slug]/submit`, `/api/exam/[slug]/ocr`, `/api/webhooks/sepay`
 
 ---
 
 ## 4. Trạng thái Tiến độ & Roadmap
-- **V2 (GĐ 0 ➔ GĐ 5):** **HOÀN THÀNH 100%** & đã Deploy Production (`https://cograde-vn.vercel.app`), **47/47 unit & security tests PASS**, tối ưu Mobile-first (Bottom Tab Bar, Master-Detail, Studio Pane Switcher).
-- **V3.1 (Đang chuẩn bị triển khai):**
-  1. **Module 1:** Ngân hàng 24 Đề mẫu IELTS + **Upload/OCR đề từ PDF, DOCX, Ảnh** + **Kho Tài liệu Đề của tôi (`teacher_prompts`)**.
-  2. **Module 2:** **Teacher Style Note** (lưu phong cách chấm riêng của GV vào DB & bơm tự động vào 4 AI Agents).
-  3. **Module 3:** **Chấm nháp AI hàng loạt (Batch AI Grading)** cho cả lớp ngay trong `/dashboard/classes/[id]`.
+- **V2 (GĐ 0 ➔ GĐ 5):** **HOÀN THÀNH 100%** & đã Deploy Production (`https://cograde-vn.vercel.app`), tối ưu Mobile-first (Bottom Tab Bar, Master-Detail, Studio Pane Switcher).
+- **V3.1 (ĐÃ HOÀN THÀNH — 50/50 tests PASS):** Tài liệu & sơ đồ Mermaid tại `ghi-chu/features/v3.1-prompt-bank-style-batch.md`.
+  1. **Module 1:** Ngân hàng 24 Đề mẫu IELTS + Upload/OCR đề từ PDF, DOCX, TXT, Ảnh + Kho Tài liệu Đề (`teacher_prompts`).
+  2. **Module 2:** Teacher Style Note (3 preset 1-click, lưu DB & tự bơm vào 4 AI Agents).
+  3. **Module 3:** Chấm nháp AI hàng loạt (Batch AI Grading) ngay trong `/dashboard/classes/[id]`.
+  - *Lưu ý DB:* Chạy file `supabase/migrations/002_v3_1_prompts_and_style.sql` trên Supabase SQL Editor để kích hoạt bảng `teacher_prompts` và cột `teachers.teacher_style_note` (code đã có fallback an toàn nếu chưa chạy).
 - **V3.2 ➔ V3.4 (Kế tiếp trên Trello `🚀 Roadmap V3`):**
   - V3.2: Mở rộng IELTS Reading & Listening (tự chấm 40 câu).
   - V3.3: IELTS Speaking AI (thu âm & chấm 4 tiêu chí).
