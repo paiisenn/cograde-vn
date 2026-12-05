@@ -42,6 +42,10 @@ import {
   BatchGradeButton,
   type BatchGradeItem,
 } from "@/components/classes/BatchGradeButton";
+import {
+  CreateSkillQuizModal,
+  type CreatedSkillQuizRow,
+} from "@/components/skills/CreateSkillQuizModal";
 
 export interface ClassDetailInfo {
   id: string;
@@ -90,11 +94,35 @@ export interface ClassDetailSubmission {
   created_at: string;
 }
 
+export interface ClassDetailSkillQuiz {
+  id: string;
+  skill: "READING" | "LISTENING";
+  title: string;
+  time_limit_minutes: number;
+  share_slug: string;
+  is_active: boolean;
+  question_count: number;
+  created_at: string;
+}
+
+export interface ClassDetailSkillAttempt {
+  id: string;
+  quiz_id: string;
+  student_id: string | null;
+  student_name_input: string;
+  correct_count: number;
+  total_questions: number;
+  band_score: number;
+  created_at: string;
+}
+
 interface ClassDetailClientProps {
   classInfo: ClassDetailInfo;
   students: ClassDetailStudent[];
   assignments: ClassDetailAssignment[];
   submissions: ClassDetailSubmission[];
+  skillQuizzes?: ClassDetailSkillQuiz[];
+  skillAttempts?: ClassDetailSkillAttempt[];
   initialStudentId?: string;
   aiConfigured?: boolean;
 }
@@ -114,6 +142,8 @@ export function ClassDetailClient({
   students: initialStudents,
   assignments: initialAssignments,
   submissions: initialSubmissions,
+  skillQuizzes: initialSkillQuizzes = [],
+  skillAttempts = [],
   initialStudentId,
   aiConfigured = false,
 }: ClassDetailClientProps) {
@@ -122,6 +152,9 @@ export function ClassDetailClient({
     useState<ClassDetailAssignment[]>(initialAssignments);
   const [submissions, setSubmissions] =
     useState<ClassDetailSubmission[]>(initialSubmissions);
+  const [skillQuizzes, setSkillQuizzes] =
+    useState<ClassDetailSkillQuiz[]>(initialSkillQuizzes);
+  const [showCreateQuizModal, setShowCreateQuizModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"students" | "assignments">(
     "students"
   );
@@ -251,6 +284,17 @@ export function ClassDetailClient({
     () => students.find((s) => s.id === selectedStudentId) ?? null,
     [students, selectedStudentId]
   );
+
+  const quizMap = useMemo(() => {
+    const map = new Map<string, ClassDetailSkillQuiz>();
+    for (const q of skillQuizzes) map.set(q.id, q);
+    return map;
+  }, [skillQuizzes]);
+
+  const selectedStudentSkillAttempts = useMemo(() => {
+    if (!selectedStudent) return [];
+    return skillAttempts.filter((a) => a.student_id === selectedStudent.id);
+  }, [selectedStudent, skillAttempts]);
 
   const selectedStudentSubmissions = useMemo(() => {
     if (!selectedStudent) return [];
@@ -597,13 +641,21 @@ export function ClassDetailClient({
           </Button>
           <Button
             type="button"
+            variant="outline"
+            onClick={() => setShowCreateQuizModal(true)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Reading / Listening
+          </Button>
+          <Button
+            type="button"
             onClick={() => {
               setAssignmentError(null);
               setShowCreateAssignmentModal(true);
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Giao đề bài mới
+            Giao đề Writing
           </Button>
         </div>
       </div>
@@ -675,7 +727,7 @@ export function ClassDetailClient({
           }`}
         >
           <FileText className="h-4 w-4" aria-hidden="true" />
-          Đề bài của lớp ({assignments.length})
+          Đề bài của lớp ({assignments.length + skillQuizzes.length})
         </button>
       </div>
 
@@ -1010,6 +1062,48 @@ export function ClassDetailClient({
                   </CardContent>
                 </Card>
 
+                {selectedStudentSkillAttempts.length > 0 && (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base">
+                        Lịch sử IELTS Reading &amp; Listening ({selectedStudentSkillAttempts.length})
+                      </CardTitle>
+                      <CardDescription>
+                        Điểm tự động quy đổi theo thang Band chuẩn IDP/BC.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-2.5">
+                      {selectedStudentSkillAttempts.map((att) => {
+                        const qz = quizMap.get(att.quiz_id);
+                        return (
+                          <div
+                            key={att.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs"
+                          >
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="secondary">
+                                  {qz?.skill === "LISTENING" ? "Listening" : "Reading"}
+                                </Badge>
+                                <span className="font-semibold text-[var(--ink-primary)]">
+                                  {qz?.title || "Bài luyện tập IELTS"}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[var(--ink-muted)]">
+                                Đúng {att.correct_count}/{att.total_questions} câu ·{" "}
+                                {new Date(att.created_at).toLocaleString("vi-VN")}
+                              </p>
+                            </div>
+                            <Badge variant="emerald">
+                              Band {att.band_score.toFixed(1)}
+                            </Badge>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+                )}
+
                 {missingAssignments.length > 0 && (
                   <Card>
                     <CardHeader className="pb-3">
@@ -1061,30 +1155,128 @@ export function ClassDetailClient({
         </div>
       )}
 
-      {/* TAB 2: Class Assignments */}
+      {/* TAB 2: Class Assignments (Writing + Reading & Listening) */}
       {activeTab === "assignments" && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base">
-                Đề bài đã giao cho lớp {classInfo.name} ({assignments.length})
-              </CardTitle>
-              <CardDescription>
-                Copy link phòng thi chống gian lận gửi vào nhóm Zalo lớp.
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setAssignmentError(null);
-                setShowCreateAssignmentModal(true);
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              Giao đề mới
-            </Button>
-          </CardHeader>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">
+                  Đề IELTS Reading &amp; Listening ({skillQuizzes.length})
+                </CardTitle>
+                <CardDescription>
+                  Tự chấm 0 giây theo thang Band IDP/BC — copy link gửi thẳng nhóm Zalo.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowCreateQuizModal(true)}
+              >
+                <Plus className="h-4 w-4" />
+                Giao Reading / Listening
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {skillQuizzes.length === 0 ? (
+                <p className="py-4 text-center text-xs text-[var(--ink-muted)]">
+                  Chưa có bài Reading / Listening nào trong lớp này.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {skillQuizzes.map((qz) => {
+                    const attemptCount = skillAttempts.filter(
+                      (a) => a.quiz_id === qz.id
+                    ).length;
+                    return (
+                      <div
+                        key={qz.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary">
+                              {qz.skill === "LISTENING" ? "Listening" : "Reading"}
+                            </Badge>
+                            <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                              {qz.title}
+                            </span>
+                            <Badge variant="emerald">
+                              {attemptCount} lượt làm · {qz.question_count} câu
+                            </Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                            Thời gian: {qz.time_limit_minutes} phút · Tạo ngày{" "}
+                            {new Date(qz.created_at).toLocaleDateString("vi-VN")}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(
+                                  `${window.location.origin}/quiz/${qz.share_slug}`
+                                );
+                                setCopiedSlug(qz.share_slug);
+                                setTimeout(() => setCopiedSlug(null), 2000);
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                          >
+                            {copiedSlug === qz.share_slug ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                            {copiedSlug === qz.share_slug
+                              ? "Đã copy link!"
+                              : "Copy link làm bài"}
+                          </Button>
+                          <Link
+                            href={`/quiz/${qz.share_slug}`}
+                            target="_blank"
+                            className="cg-pressable inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-hairline)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                          >
+                            Mở bài
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">
+                  Đề IELTS Writing đã giao ({assignments.length})
+                </CardTitle>
+                <CardDescription>
+                  Copy link phòng thi chống gian lận gửi vào nhóm Zalo lớp.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setAssignmentError(null);
+                  setShowCreateAssignmentModal(true);
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                Giao đề Writing
+              </Button>
+            </CardHeader>
           <CardContent>
             {assignments.length === 0 ? (
               <div className="rounded-md border border-dashed border-[var(--border-hairline)] py-10 text-center">
@@ -1160,6 +1352,20 @@ export function ClassDetailClient({
             )}
           </CardContent>
         </Card>
+        </div>
+      )}
+
+      {/* MODAL 3: Create Reading / Listening Quiz RIGHT INSIDE CLASS */}
+      {showCreateQuizModal && (
+        <CreateSkillQuizModal
+          classId={classInfo.id}
+          className={classInfo.name}
+          onClose={() => setShowCreateQuizModal(false)}
+          onCreated={(created: CreatedSkillQuizRow) => {
+            setSkillQuizzes((prev) => [created, ...prev]);
+            setActiveTab("assignments");
+          }}
+        />
       )}
 
       {/* MODAL 1: Add Students (Manual Multi-Row + Bulk Excel) RIGHT INSIDE CLASS */}

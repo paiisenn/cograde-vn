@@ -6,6 +6,8 @@ import {
   ClassDetailClient,
   type ClassDetailAssignment,
   type ClassDetailInfo,
+  type ClassDetailSkillAttempt,
+  type ClassDetailSkillQuiz,
   type ClassDetailStudent,
   type ClassDetailSubmission,
 } from "@/components/classes/ClassDetailClient";
@@ -40,6 +42,8 @@ export default async function ClassDetailPage({
   let students: ClassDetailStudent[] = [];
   let assignments: ClassDetailAssignment[] = [];
   let submissions: ClassDetailSubmission[] = [];
+  let skillQuizzes: ClassDetailSkillQuiz[] = [];
+  let skillAttempts: ClassDetailSkillAttempt[] = [];
 
   if (UUID_REGEX.test(id)) {
     const supabase = await createServerSupabaseClient();
@@ -62,7 +66,13 @@ export default async function ClassDetailPage({
           created_at: String(cls.created_at),
         };
 
-        const [studentsRes, assignmentsRes, submissionsRes] = await Promise.all([
+        const [
+          studentsRes,
+          assignmentsRes,
+          submissionsRes,
+          quizzesRes,
+          attemptsRes,
+        ] = await Promise.all([
           supabase
             .from("students")
             .select(
@@ -83,6 +93,22 @@ export default async function ClassDetailPage({
             .from("submissions")
             .select(
               "id, assignment_id, student_id, student_name_input, essay_text, word_count, server_duration_seconds, paste_attempts_blocked, tab_switches_count, overall_band, status, public_report_slug, created_at"
+            )
+            .eq("class_id", id)
+            .eq("teacher_id", user.id)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("skill_quizzes")
+            .select(
+              "id, skill, title, time_limit_minutes, share_slug, is_active, questions_json, created_at"
+            )
+            .eq("class_id", id)
+            .eq("teacher_id", user.id)
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("skill_attempts")
+            .select(
+              "id, quiz_id, student_id, student_name_input, correct_count, total_questions, band_score, created_at"
             )
             .eq("class_id", id)
             .eq("teacher_id", user.id)
@@ -130,6 +156,34 @@ export default async function ClassDetailPage({
           public_report_slug: String(sub.public_report_slug ?? ""),
           created_at: String(sub.created_at),
         }));
+
+        if (!quizzesRes.error) {
+          skillQuizzes = (quizzesRes.data ?? []).map((q) => ({
+            id: String(q.id),
+            skill: q.skill === "LISTENING" ? "LISTENING" : "READING",
+            title: String(q.title),
+            time_limit_minutes: Number(q.time_limit_minutes ?? 20),
+            share_slug: String(q.share_slug),
+            is_active: Boolean(q.is_active),
+            question_count: Array.isArray(q.questions_json)
+              ? q.questions_json.length
+              : 0,
+            created_at: String(q.created_at),
+          }));
+        }
+
+        if (!attemptsRes.error) {
+          skillAttempts = (attemptsRes.data ?? []).map((att) => ({
+            id: String(att.id),
+            quiz_id: String(att.quiz_id),
+            student_id: att.student_id ? String(att.student_id) : null,
+            student_name_input: String(att.student_name_input ?? "Học sinh"),
+            correct_count: Number(att.correct_count ?? 0),
+            total_questions: Number(att.total_questions ?? 1),
+            band_score: Number(att.band_score ?? 0),
+            created_at: String(att.created_at),
+          }));
+        }
       }
     }
   }
@@ -163,6 +217,8 @@ export default async function ClassDetailPage({
             students={students}
             assignments={assignments}
             submissions={submissions}
+            skillQuizzes={skillQuizzes}
+            skillAttempts={skillAttempts}
             initialStudentId={initialStudentId}
             aiConfigured={isAiConfigured()}
           />
