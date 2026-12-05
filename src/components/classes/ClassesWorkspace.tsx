@@ -142,7 +142,7 @@ export function ClassesWorkspace({
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             {quota.hasUnlimited
               ? `${quota.activeCount} lớp (Không giới hạn)`
-              : `${quota.activeCount} / ${quota.limit ?? 10} lớp`}
+              : `${quota.activeCount} / ${quota.limit ?? 2} lớp`}
           </Badge>
 
           {!quota.hasUnlimited && (

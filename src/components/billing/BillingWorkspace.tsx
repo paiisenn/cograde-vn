@@ -31,17 +31,6 @@ interface BillingPackage {
 
 const PACKAGES: BillingPackage[] = [
   {
-    id: "CLASS_PLUS_99K",
-    name: "Class Plus",
-    priceVnd: 99000,
-    priceLabel: "99.000đ / tháng",
-    highlights: [
-      "Mở khóa Không giới hạn lớp học",
-      "Tạo hàng loạt tài khoản học sinh từ Excel",
-      "Phù hợp giáo viên nhiều lớp đã có lượt chấm",
-    ],
-  },
-  {
     id: "PACK_149K",
     name: "Gói Nạp Lẻ AI",
     priceVnd: 149000,
@@ -49,7 +38,7 @@ const PACKAGES: BillingPackage[] = [
     badge: "Phổ biến",
     highlights: [
       "+60 lượt chấm AI 4 Agents chuẩn IDP/BC",
-      "Lượt chấm cộng dồn, không giới hạn thời gian dùng",
+      "Quản lý tối đa 5 lớp học (lượt chấm cộng dồn không hết hạn)",
       "Xuất Thẻ Báo Cáo Phụ Huynh Zalo 1080×1350",
     ],
   },
@@ -185,8 +174,8 @@ export function BillingWorkspace({
         </div>
       </div>
 
-      {/* 3 Package Cards */}
-      <div className="grid gap-5 md:grid-cols-3">
+      {/* 2 Paid Launch Package Cards */}
+      <div className="grid gap-5 md:grid-cols-2">
         {PACKAGES.map((pkg) => {
           const isSelected = pkg.id === selectedPkg.id;
           return (

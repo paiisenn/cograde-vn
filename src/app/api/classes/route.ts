@@ -9,7 +9,8 @@ import {
 import { createClassWithQuotaCheck } from "@/lib/supabase/admin";
 import { CreateClassSchema } from "@/lib/classes/student-provisioning";
 
-const FREE_CLASS_LIMIT = 10;
+const FREE_CLASS_LIMIT = 2;
+const PACK_CLASS_LIMIT = 5;
 
 export async function GET() {
   const { user, role } = await getAuthenticatedUser();
@@ -80,9 +81,14 @@ export async function GET() {
 
   const planTier = (teacher?.plan_tier as string | undefined) ?? "free";
   const planExpiresAt = (teacher?.plan_expires_at as string | null) ?? null;
-  const hasUnlimitedClasses =
-    (planTier === "pro" || planTier === "class_plus") &&
+  const isProActive =
+    planTier === "pro" &&
     (!planExpiresAt || new Date(planExpiresAt).getTime() > Date.now());
+  const classLimit = isProActive
+    ? null
+    : planTier === "class_plus"
+      ? PACK_CLASS_LIMIT
+      : FREE_CLASS_LIMIT;
 
   const formattedClasses = (classes ?? []).map((cls) => {
     const rawStudents = cls.students as Array<{ count?: number }> | undefined;
@@ -108,8 +114,8 @@ export async function GET() {
       classes: formattedClasses,
       quota: {
         activeCount,
-        limit: hasUnlimitedClasses ? null : FREE_CLASS_LIMIT,
-        hasUnlimited: hasUnlimitedClasses,
+        limit: classLimit,
+        hasUnlimited: isProActive,
         planTier,
       },
     },

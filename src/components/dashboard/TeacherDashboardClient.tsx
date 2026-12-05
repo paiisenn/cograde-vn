@@ -8,7 +8,6 @@ import {
   Copy,
   ExternalLink,
   Loader2,
-  LogOut,
   Plus,
   TrendingUp,
 } from "lucide-react";
@@ -65,7 +64,6 @@ export function TeacherDashboardClient({
   initialAssignments,
   initialSubmissions,
   initialAnalytics,
-  dbConnected,
 }: TeacherDashboardClientProps) {
   const [teacher, setTeacher] = useState(initialTeacher);
   const [assignments, setAssignments] = useState(initialAssignments);
@@ -99,10 +97,10 @@ export function TeacherDashboardClient({
   );
 
   const activeClassesCount = initialClasses.filter((c) => !c.is_archived).length;
-  const latestPendingSubmission =
-    submissions.find(
-      (s) => s.status === "AI_GRADED" || s.status === "SUBMITTED"
-    ) ?? null;
+  const pendingSubmissions = submissions.filter(
+    (s) => s.status === "AI_GRADED" || s.status === "SUBMITTED"
+  );
+  const latestPendingSubmission = pendingSubmissions[0] ?? null;
   const activeAnalytics =
     initialAnalytics.find((a) => a.classId === analyticsClassId) ??
     initialAnalytics[0] ??
@@ -212,10 +210,6 @@ export function TeacherDashboardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Badge variant={dbConnected ? "emerald" : "vocab"}>
-            {dbConnected ? "Supabase Cloud Live" : "Local Fallback"}
-          </Badge>
-
           <OnboardingGuideModal />
 
           <Link
@@ -231,20 +225,10 @@ export function TeacherDashboardClient({
               ? "Duyệt bài mới nhất (30s)"
               : "Duyệt bài 30s (Demo)"}
           </Link>
-
-          <form action="/api/auth/signout" method="POST" className="hidden md:block">
-            <button
-              type="submit"
-              className="cg-pressable inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Đăng xuất
-            </button>
-          </form>
         </div>
       </div>
 
-      {/* 3 Core KPI Cards (Credits, Class Quota V2, VietQR Code) */}
+      {/* 3 Core KPI Cards (Credits, Class Quota V2, Pending Queue) */}
       <div className="grid gap-5 md:grid-cols-3">
         <Card data-tour="tour-credits-card">
           <CardHeader>
@@ -301,13 +285,32 @@ export function TeacherDashboardClient({
 
         <Card>
           <CardHeader>
-            <CardDescription>Mã chuyển khoản VietQR</CardDescription>
-            <CardTitle className="tabular-score text-2xl">
-              {teacher.payment_code}
+            <CardDescription>Bài nộp chờ chấm / duyệt 30s</CardDescription>
+            <CardTitle className="tabular-score text-3xl">
+              {pendingSubmissions.length} bài
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-[var(--ink-muted)]">
-            Tự động kích hoạt gói Nạp Lẻ 149k / Pro 299k qua Webhook SePay.
+          <CardContent className="flex items-center justify-between gap-2">
+            <span className="text-xs text-[var(--ink-muted)]">
+              {pendingSubmissions.length > 0
+                ? "Có bài học sinh đang chờ bạn duyệt"
+                : "Hiện chưa có bài nào chờ xử lý"}
+            </span>
+            {latestPendingSubmission ? (
+              <Link
+                href={`/dashboard/grade/${latestPendingSubmission.id}`}
+                className="text-xs font-semibold text-[var(--brand-accent-ink)] underline underline-offset-4"
+              >
+                Duyệt ngay
+              </Link>
+            ) : (
+              <Link
+                href="/dashboard/classes"
+                className="text-xs font-semibold text-[var(--ink-primary)] underline underline-offset-4"
+              >
+                Vào lớp
+              </Link>
+            )}
           </CardContent>
         </Card>
       </div>

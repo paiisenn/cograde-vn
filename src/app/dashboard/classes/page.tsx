@@ -22,7 +22,7 @@ export default async function TeacherClassesPage() {
   let initialClasses: ClassItem[] = [];
   let initialQuota = {
     activeCount: 0,
-    limit: 10 as number | null,
+    limit: 2 as number | null,
     hasUnlimited: false,
     planTier: "free",
   };
@@ -47,8 +47,9 @@ export default async function TeacherClassesPage() {
     const planTier = (teacher?.plan_tier as string | undefined) ?? "free";
     const planExpiresAt = (teacher?.plan_expires_at as string | null) ?? null;
     const hasUnlimited =
-      (planTier === "pro" || planTier === "class_plus") &&
+      planTier === "pro" &&
       (!planExpiresAt || new Date(planExpiresAt).getTime() > Date.now());
+    const limit = hasUnlimited ? null : planTier === "class_plus" ? 5 : 2;
 
     initialClasses = (classes ?? []).map((cls) => {
       const rawStudents = cls.students as Array<{ count?: number }> | undefined;
@@ -69,7 +70,7 @@ export default async function TeacherClassesPage() {
 
     initialQuota = {
       activeCount: initialClasses.filter((c) => !c.is_archived).length,
-      limit: hasUnlimited ? null : 10,
+      limit,
       hasUnlimited,
       planTier,
     };
