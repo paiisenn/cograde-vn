@@ -9,6 +9,7 @@ import {
   type ClassDetailStudent,
   type ClassDetailSubmission,
 } from "@/components/classes/ClassDetailClient";
+import { isAiConfigured } from "@/lib/ai/pipeline";
 import {
   createServerSupabaseClient,
   getAuthenticatedUser,
@@ -73,7 +74,7 @@ export default async function ClassDetailPage({
           supabase
             .from("assignments")
             .select(
-              "id, title, task_type, time_limit_minutes, share_slug, is_active, created_at"
+              "id, title, task_type, prompt_text, time_limit_minutes, share_slug, is_active, created_at"
             )
             .eq("class_id", id)
             .eq("teacher_id", user.id)
@@ -81,7 +82,7 @@ export default async function ClassDetailPage({
           supabase
             .from("submissions")
             .select(
-              "id, assignment_id, student_id, student_name_input, word_count, server_duration_seconds, paste_attempts_blocked, tab_switches_count, overall_band, status, public_report_slug, created_at"
+              "id, assignment_id, student_id, student_name_input, essay_text, word_count, server_duration_seconds, paste_attempts_blocked, tab_switches_count, overall_band, status, public_report_slug, created_at"
             )
             .eq("class_id", id)
             .eq("teacher_id", user.id)
@@ -102,6 +103,7 @@ export default async function ClassDetailPage({
           id: String(a.id),
           title: String(a.title),
           task_type: a.task_type === "TASK_1" ? "TASK_1" : "TASK_2",
+          prompt_text: String(a.prompt_text ?? ""),
           time_limit_minutes: Number(a.time_limit_minutes ?? 40),
           share_slug: String(a.share_slug),
           is_active: Boolean(a.is_active),
@@ -113,6 +115,8 @@ export default async function ClassDetailPage({
           assignment_id: String(sub.assignment_id),
           student_id: sub.student_id ? String(sub.student_id) : null,
           student_name_input: String(sub.student_name_input ?? ""),
+          essay_text:
+            sub.status === "SUBMITTED" ? String(sub.essay_text ?? "") : undefined,
           word_count: Number(sub.word_count ?? 0),
           server_duration_seconds:
             sub.server_duration_seconds != null
@@ -160,6 +164,7 @@ export default async function ClassDetailPage({
             assignments={assignments}
             submissions={submissions}
             initialStudentId={initialStudentId}
+            aiConfigured={isAiConfigured()}
           />
         )}
       </main>

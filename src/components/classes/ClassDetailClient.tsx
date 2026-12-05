@@ -38,6 +38,10 @@ import {
   type ProvisionedStudentCard,
 } from "@/lib/classes/student-utils";
 import { PromptBankPicker } from "@/components/assignments/PromptBankPicker";
+import {
+  BatchGradeButton,
+  type BatchGradeItem,
+} from "@/components/classes/BatchGradeButton";
 
 export interface ClassDetailInfo {
   id: string;
@@ -63,6 +67,7 @@ export interface ClassDetailAssignment {
   id: string;
   title: string;
   task_type: "TASK_1" | "TASK_2";
+  prompt_text?: string;
   time_limit_minutes: number;
   share_slug: string;
   is_active: boolean;
@@ -74,6 +79,7 @@ export interface ClassDetailSubmission {
   assignment_id: string;
   student_id: string | null;
   student_name_input: string;
+  essay_text?: string;
   word_count: number;
   server_duration_seconds: number | null;
   paste_attempts_blocked: number;
@@ -90,6 +96,7 @@ interface ClassDetailClientProps {
   assignments: ClassDetailAssignment[];
   submissions: ClassDetailSubmission[];
   initialStudentId?: string;
+  aiConfigured?: boolean;
 }
 
 const STATUS_META: Record<
@@ -106,12 +113,15 @@ export function ClassDetailClient({
   classInfo,
   students: initialStudents,
   assignments: initialAssignments,
-  submissions,
+  submissions: initialSubmissions,
   initialStudentId,
+  aiConfigured = false,
 }: ClassDetailClientProps) {
   const [students, setStudents] = useState<ClassDetailStudent[]>(initialStudents);
   const [assignments, setAssignments] =
     useState<ClassDetailAssignment[]>(initialAssignments);
+  const [submissions, setSubmissions] =
+    useState<ClassDetailSubmission[]>(initialSubmissions);
   const [activeTab, setActiveTab] = useState<"students" | "assignments">(
     "students"
   );
@@ -257,8 +267,37 @@ export function ClassDetailClient({
     return assignments.filter((a) => a.is_active && !submittedIds.has(a.id));
   }, [selectedStudent, selectedStudentSubmissions, assignments]);
 
-  // Overall class stats
+  // Overall class stats & pending Batch AI Grading items
   const completedSubmissions = submissions.filter((s) => s.status !== "STARTED");
+  const pendingBatchItems = useMemo<BatchGradeItem[]>(() => {
+    return submissions
+      .filter(
+        (s) =>
+          s.status === "SUBMITTED" &&
+          typeof s.essay_text === "string" &&
+          s.essay_text.trim().length >= 50
+      )
+      .map((s) => {
+        const assignment = assignmentMap.get(s.assignment_id);
+        return {
+          submissionId: s.id,
+          studentName: s.student_name_input || "Học sinh",
+          taskType: assignment?.task_type ?? "TASK_2",
+          promptText: assignment?.prompt_text || "IELTS Writing Essay Prompt",
+          essayText: s.essay_text!,
+        };
+      });
+  }, [submissions, assignmentMap]);
+
+  function handleBatchItemGraded(submissionId: string, overallBand: number) {
+    setSubmissions((prev) =>
+      prev.map((s) =>
+        s.id === submissionId
+          ? { ...s, status: "AI_GRADED", overall_band: overallBand }
+          : s
+      )
+    );
+  }
   const gradedScores = submissions
     .filter((s) => s.overall_band != null)
     .map((s) => s.overall_band as number);
@@ -604,6 +643,13 @@ export function ClassDetailClient({
           </CardHeader>
         </Card>
       </div>
+
+      {/* V3.1 Module 3: Batch AI Grading Banner when SUBMITTED essays exist */}
+      <BatchGradeButton
+        pendingItems={pendingBatchItems}
+        aiConfigured={aiConfigured}
+        onItemGraded={handleBatchItemGraded}
+      />
 
       {/* Clean 2-Tab Workspace Switcher */}
       <div className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-hairline)]">
