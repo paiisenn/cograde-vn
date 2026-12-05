@@ -55,6 +55,7 @@ export function TeacherStudio({
 }: TeacherStudioProps) {
   const [grading, setGrading] = useState<GradingResult>(initialGrading);
   const [activeTab, setActiveTab] = useState<StudioTab>("rubric");
+  const [mobilePane, setMobilePane] = useState<"essay" | "controls">("essay");
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(
     null
   );
@@ -331,12 +332,43 @@ export function TeacherStudio({
         )}
       </div>
 
+      {/* Mobile Pane Switcher (< 1024px) */}
+      <div className="sticky top-14 z-30 grid grid-cols-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 md:top-16 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane("essay")}
+          className={cn(
+            "min-h-[40px] rounded-md text-xs font-semibold transition-colors",
+            mobilePane === "essay"
+              ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]"
+              : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+          )}
+        >
+          Bài viết ({activeAnnotations.length} chú thích)
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane("controls")}
+          className={cn(
+            "min-h-[40px] rounded-md text-xs font-semibold transition-colors",
+            mobilePane === "controls"
+              ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]"
+              : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+          )}
+        >
+          Chấm điểm &amp; Thẻ Zalo
+        </button>
+      </div>
+
       {/* Split-Screen 60% Essay Canvas / 40% 3-Tab Control Panel */}
       <div className="mx-auto grid w-full max-w-7xl flex-1 lg:min-h-0 lg:grid-cols-12">
         {/* Left Column (60% -> 7/12): Prompt + Inline Essay Reader */}
         <section
           aria-label="Bài viết học sinh và chú thích lỗi"
-          className="space-y-4 overflow-y-auto border-b border-[var(--border-hairline)] p-4 sm:p-6 lg:col-span-7 lg:border-b-0 lg:border-r lg:p-8"
+          className={cn(
+            "space-y-4 overflow-y-auto border-b border-[var(--border-hairline)] p-4 sm:p-6 lg:col-span-7 lg:block lg:border-b-0 lg:border-r lg:p-8",
+            mobilePane === "essay" ? "block" : "hidden"
+          )}
         >
           {/* Collapsible Exam Prompt */}
           <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
@@ -398,7 +430,10 @@ export function TeacherStudio({
         {/* Right Column (40% -> 5/12): 3-Tab Teacher Controls */}
         <aside
           aria-label="Bảng điều khiển chấm điểm"
-          className="flex flex-col bg-[var(--bg-canvas)] lg:col-span-5 lg:min-h-0"
+          className={cn(
+            "flex-col bg-[var(--bg-canvas)] lg:col-span-5 lg:flex lg:min-h-0",
+            mobilePane === "controls" ? "flex" : "hidden"
+          )}
         >
           <div
             role="tablist"

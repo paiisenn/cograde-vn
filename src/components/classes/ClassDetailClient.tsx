@@ -123,6 +123,9 @@ export function ClassDetailClient({
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     defaultStudentId
   );
+  const [mobileShowDetail, setMobileShowDetail] = useState<boolean>(
+    Boolean(initialStudentId)
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [resettingId, setResettingId] = useState<string | null>(null);
@@ -602,23 +605,23 @@ export function ClassDetailClient({
       </div>
 
       {/* Clean 2-Tab Workspace Switcher */}
-      <div className="flex items-center gap-2 border-b border-[var(--border-hairline)]">
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-hairline)]">
         <button
           type="button"
           onClick={() => setActiveTab("students")}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors sm:px-4 ${
             activeTab === "students"
               ? "border-[var(--brand-primary)] text-[var(--ink-primary)]"
               : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           }`}
         >
           <Users className="h-4 w-4" aria-hidden="true" />
-          Học sinh &amp; Lịch sử bài làm ({students.length})
+          Học sinh &amp; Lịch sử ({students.length})
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("assignments")}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors sm:px-4 ${
             activeTab === "assignments"
               ? "border-[var(--brand-primary)] text-[var(--ink-primary)]"
               : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -632,8 +635,12 @@ export function ClassDetailClient({
       {/* TAB 1: Students & Per-Student Submission History */}
       {activeTab === "students" && (
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left: Student Roster */}
-          <Card className="lg:col-span-4">
+          {/* Left: Student Roster (hidden on mobile when viewing student detail) */}
+          <Card
+            className={`lg:col-span-4 lg:block ${
+              mobileShowDetail ? "hidden" : "block"
+            }`}
+          >
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">
@@ -712,6 +719,7 @@ export function ClassDetailClient({
                       type="button"
                       onClick={() => {
                         setSelectedStudentId(st.id);
+                        setMobileShowDetail(true);
                         setResetNotice(null);
                         setResetError(null);
                       }}
@@ -745,7 +753,19 @@ export function ClassDetailClient({
           </Card>
 
           {/* Right: Selected Student Detail & Submission History */}
-          <div className="space-y-6 lg:col-span-8">
+          <div
+            className={`space-y-6 lg:col-span-8 lg:block ${
+              mobileShowDetail ? "block" : "hidden"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileShowDetail(false)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)] lg:hidden"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Quay lại danh sách học sinh
+            </button>
             {!selectedStudent ? (
               <Card>
                 <CardContent className="py-12 text-center text-sm text-[var(--ink-muted)]">

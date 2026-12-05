@@ -245,7 +245,7 @@ export function BillingWorkspace({
             <img
               src={qrUrl}
               alt={`Mã VietQR thanh toán ${selectedPkg.name}`}
-              className="h-64 w-64 rounded-lg border border-[var(--border-hairline)] bg-white object-contain p-2"
+              className="h-56 w-56 rounded-lg border border-[var(--border-hairline)] bg-white object-contain p-2 sm:h-64 sm:w-64"
             />
             <p className="mt-3 text-xs text-[var(--ink-muted)]">
               Số tiền:{" "}
@@ -267,22 +267,22 @@ export function BillingWorkspace({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-secondary)]">Ngân hàng</span>
+            <div className="space-y-3 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 text-sm sm:p-4">
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                <span className="text-xs text-[var(--ink-secondary)] sm:text-sm">Ngân hàng</span>
                 <span className="font-semibold text-[var(--ink-primary)]">
                   {bankInfo.bankName}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-secondary)]">Chủ tài khoản</span>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                <span className="text-xs text-[var(--ink-secondary)] sm:text-sm">Chủ tài khoản</span>
                 <span className="font-semibold text-[var(--ink-primary)]">
                   {bankInfo.accountName}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-secondary)]">Số tài khoản</span>
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2 border-t border-[var(--border-hairline)] pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:border-t-0 sm:pt-0">
+                <span className="text-xs text-[var(--ink-secondary)] sm:text-sm">Số tài khoản</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   <span className="font-mono font-bold text-[var(--ink-primary)]">
                     {bankInfo.accountNumber}
                   </span>
@@ -301,9 +301,9 @@ export function BillingWorkspace({
                   </Button>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-secondary)]">Nội dung CK *</span>
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2 border-t border-[var(--border-hairline)] pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:border-t-0 sm:pt-0">
+                <span className="text-xs text-[var(--ink-secondary)] sm:text-sm">Nội dung CK *</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   <span className="rounded bg-amber-100 px-2 py-0.5 font-mono font-bold text-amber-950">
                     {paymentCode}
                   </span>

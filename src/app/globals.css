@@ -110,12 +110,26 @@
   }
 }
 
-/* Essay Reading Surface (17px Source Serif 4, 1.95 leading for non-colliding underlines) */
+/* Essay Reading Surface (15.5px mobile -> 17px desktop Source Serif 4, 1.95 leading) */
 .essay-canvas {
   font-family: var(--font-essay), Georgia, serif;
-  font-size: 17px;
-  line-height: 1.95;
+  font-size: 15.5px;
+  line-height: 1.9;
   color: var(--ink-primary);
+}
+
+@media (min-width: 640px) {
+  .essay-canvas {
+    font-size: 17px;
+    line-height: 1.95;
+  }
+}
+
+/* Automatic bottom clearance on mobile whenever Teacher Bottom Tab Bar is mounted */
+@media (max-width: 767px) {
+  body:has([data-mobile-bottom-nav]) main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Tabular Numerals for IELTS Band Scores, Word Counts & Exam Timers */

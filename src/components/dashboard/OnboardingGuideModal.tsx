@@ -155,21 +155,23 @@ export function OnboardingGuideModal() {
 
   const isLast = stepIndex === TOUR_STEPS.length - 1;
 
-  // Calculate smart popover coordinates (below target by default, flips above if near bottom)
+  // Calculate smart popover coordinates (responsive width for narrow phones)
+  const popoverWidth = Math.min(POPOVER_WIDTH, Math.max(260, viewport.width - 32));
   let popoverTop = viewport.height / 2 - POPOVER_EST_HEIGHT / 2;
-  let popoverLeft = viewport.width / 2 - POPOVER_WIDTH / 2;
+  let popoverLeft = viewport.width / 2 - popoverWidth / 2;
   let placement: "bottom" | "top" = "bottom";
-  let arrowLeft = POPOVER_WIDTH / 2;
+  let arrowLeft = popoverWidth / 2;
 
   if (rect) {
-    const spaceBelow = viewport.height - (rect.top + rect.height);
-    if (spaceBelow < POPOVER_EST_HEIGHT + 24 && rect.top > POPOVER_EST_HEIGHT + 24) {
+    const bottomSafe = viewport.width < 768 ? 84 : 24;
+    const spaceBelow = viewport.height - bottomSafe - (rect.top + rect.height);
+    if (spaceBelow < POPOVER_EST_HEIGHT + 16 && rect.top > POPOVER_EST_HEIGHT + 24) {
       placement = "top";
       popoverTop = Math.max(16, rect.top - POPOVER_EST_HEIGHT - 14);
     } else {
       placement = "bottom";
       popoverTop = Math.min(
-        viewport.height - POPOVER_EST_HEIGHT - 16,
+        viewport.height - POPOVER_EST_HEIGHT - bottomSafe,
         rect.top + rect.height + 14
       );
     }
@@ -177,11 +179,11 @@ export function OnboardingGuideModal() {
     const targetCenterX = rect.left + rect.width / 2;
     popoverLeft = Math.max(
       16,
-      Math.min(viewport.width - POPOVER_WIDTH - 16, targetCenterX - POPOVER_WIDTH / 2)
+      Math.min(viewport.width - popoverWidth - 16, targetCenterX - popoverWidth / 2)
     );
     arrowLeft = Math.max(
       24,
-      Math.min(POPOVER_WIDTH - 24, targetCenterX - popoverLeft)
+      Math.min(popoverWidth - 24, targetCenterX - popoverLeft)
     );
   }
 
@@ -236,7 +238,7 @@ export function OnboardingGuideModal() {
             style={{
               top: popoverTop,
               left: popoverLeft,
-              width: POPOVER_WIDTH,
+              width: popoverWidth,
             }}
           >
             {/* Pointer Arrow */}
@@ -302,12 +304,12 @@ export function OnboardingGuideModal() {
             </div>
           </div>
 
-          {/* Floating Circular Close Button (matching reference UX) */}
+          {/* Floating Circular Close Button (clears mobile bottom tab bar) */}
           <button
             type="button"
             onClick={markSeenAndClose}
             aria-label="Đóng hướng dẫn"
-            className="fixed bottom-6 right-6 z-[102] flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-slate-900/75 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:bg-slate-900"
+            className="fixed bottom-20 right-4 z-[102] flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-slate-900/75 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:bg-slate-900 md:bottom-6 md:right-6"
           >
             <X className="h-5 w-5" />
           </button>

@@ -232,7 +232,7 @@ export function TeacherDashboardClient({
               : "Duyệt bài 30s (Demo)"}
           </Link>
 
-          <form action="/api/auth/signout" method="POST">
+          <form action="/api/auth/signout" method="POST" className="hidden md:block">
             <button
               type="submit"
               className="cg-pressable inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"

@@ -22,10 +22,30 @@ interface SiteHeaderProps {
 }
 
 const TEACHER_NAV_ITEMS = [
-  { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
-  { href: "/dashboard/classes", label: "Lớp học", icon: Users },
-  { href: "/dashboard/grade/preview", label: "Duyệt 30s (Demo)", icon: BookOpen },
-  { href: "/dashboard/billing", label: "Nạp lượt & Gói", icon: CreditCard },
+  {
+    href: "/dashboard",
+    label: "Tổng quan",
+    shortLabel: "Tổng quan",
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/dashboard/classes",
+    label: "Lớp học",
+    shortLabel: "Lớp học",
+    icon: Users,
+  },
+  {
+    href: "/dashboard/grade/preview",
+    label: "Duyệt 30s (Demo)",
+    shortLabel: "Duyệt 30s",
+    icon: BookOpen,
+  },
+  {
+    href: "/dashboard/billing",
+    label: "Nạp lượt & Gói",
+    shortLabel: "Nạp gói",
+    icon: CreditCard,
+  },
 ] as const;
 
 const GUEST_NAV_ITEMS = [
@@ -60,12 +80,12 @@ export function SiteHeader({ role }: SiteHeaderProps) {
         Chuyển tới nội dung chính
       </a>
 
-      <header className="sticky top-0 z-50 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Logo only on the left — zero pageTitle clutter per UI spec */}
+      <header className="sticky top-0 z-50 h-14 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-sm md:h-16">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+          {/* Logo only on the left */}
           <Link
             href="/"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-md"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-[var(--brand-primary)] text-xs font-bold tracking-tight text-[var(--brand-on-primary)]">
               CG
@@ -92,18 +112,19 @@ export function SiteHeader({ role }: SiteHeaderProps) {
                 ))}
               </nav>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="cg-pressable inline-flex min-h-[44px] items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+                  className="cg-pressable inline-flex min-h-[40px] items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] sm:min-h-[44px] sm:px-4 sm:text-sm"
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="cg-pressable inline-flex min-h-[44px] items-center justify-center rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)]"
+                  className="cg-pressable inline-flex min-h-[40px] items-center justify-center rounded-md bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-on-primary)] hover:bg-[var(--brand-primary-hover)] sm:min-h-[44px] sm:px-4 sm:text-sm"
                 >
-                  Dành cho Giáo viên
+                  <span className="sm:hidden">Giáo viên</span>
+                  <span className="hidden sm:inline">Dành cho Giáo viên</span>
                 </Link>
               </div>
             </>
@@ -111,9 +132,10 @@ export function SiteHeader({ role }: SiteHeaderProps) {
 
           {activeRole === "teacher" && (
             <div className="flex min-w-0 items-center gap-2">
+              {/* Desktop horizontal nav (hidden on mobile -> moved to Bottom Tab Bar) */}
               <nav
                 aria-label="Điều hướng Giáo viên"
-                className="flex items-center gap-1 overflow-x-auto"
+                className="hidden items-center gap-1 md:flex"
               >
                 {TEACHER_NAV_ITEMS.map((item) => {
                   const Icon = item.icon;
@@ -147,7 +169,7 @@ export function SiteHeader({ role }: SiteHeaderProps) {
                   className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Đăng xuất</span>
+                  <span>Đăng xuất</span>
                 </button>
               </form>
             </div>
@@ -164,16 +186,19 @@ export function SiteHeader({ role }: SiteHeaderProps) {
                     />
                     Giám sát chống gian lận
                   </Badge>
-                  <Badge variant="default">
+                  <Badge variant="default" className="text-[11px] sm:text-xs">
                     <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                    Phòng thi IELTS Writing trực tuyến
+                    <span className="sm:hidden">Phòng thi</span>
+                    <span className="hidden sm:inline">
+                      Phòng thi IELTS Writing trực tuyến
+                    </span>
                   </Badge>
                 </>
               ) : (
                 <>
                   <Link
                     href="/student/dashboard"
-                    className="cg-pressable inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-on-primary)]"
+                    className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-on-primary)] sm:min-h-[44px] sm:px-4 sm:text-sm"
                   >
                     <GraduationCap className="h-4 w-4" aria-hidden="true" />
                     <span>Cổng Học sinh</span>
@@ -182,7 +207,7 @@ export function SiteHeader({ role }: SiteHeaderProps) {
                     <button
                       type="submit"
                       title="Đăng xuất tài khoản Học sinh"
-                      className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                      className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] sm:px-3"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                       <span className="hidden sm:inline">Đăng xuất</span>
@@ -195,14 +220,59 @@ export function SiteHeader({ role }: SiteHeaderProps) {
 
           {activeRole === "parent" && (
             <div className="flex items-center gap-2">
-              <Badge variant="emerald">
+              <Badge variant="emerald" className="text-[11px] sm:text-xs">
                 <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Phiếu đánh giá kết quả bài viết
+                <span className="sm:hidden">Phiếu kết quả</span>
+                <span className="hidden sm:inline">
+                  Phiếu đánh giá kết quả bài viết
+                </span>
               </Badge>
             </div>
           )}
         </div>
       </header>
+
+      {/* Mobile Bottom Tab Bar for Teacher Workspace (< 768px) */}
+      {activeRole === "teacher" && (
+        <nav
+          data-mobile-bottom-nav
+          aria-label="Điều hướng di động Giáo viên"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        >
+          <div className="grid grid-cols-4">
+            {TEACHER_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === "/dashboard"
+                  ? pathname === "/dashboard"
+                  : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "cg-pressable flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors",
+                    isActive
+                      ? "text-[var(--brand-accent-ink)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                      isActive ? "bg-[var(--brand-accent-soft)]" : "bg-transparent"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="truncate">{item.shortLabel}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </>
   );
 }
