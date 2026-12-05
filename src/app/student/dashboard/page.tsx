@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import {
   StudentDashboardClient,
   type StudentAssignmentItem,
+  type StudentSkillQuizItem,
   type StudentSubmissionItem,
 } from "@/components/student/StudentDashboardClient";
 import {
@@ -31,6 +32,7 @@ export default async function StudentDashboardPage() {
   let mustChangePassword = false;
   let assignments: StudentAssignmentItem[] = [];
   let submissions: StudentSubmissionItem[] = [];
+  let skillQuizzes: StudentSkillQuizItem[] = [];
 
   const supabase = await createServerSupabaseClient();
   if (supabase) {
@@ -46,27 +48,43 @@ export default async function StudentDashboardPage() {
       targetBand = student.target_band != null ? Number(student.target_band) : null;
       mustChangePassword = Boolean(student.must_change_password);
 
-      const [{ data: cls }, { data: classAssignments }, { data: studentSubs }] =
-        await Promise.all([
-          supabase
-            .from("classes")
-            .select("name")
-            .eq("id", student.class_id)
-            .maybeSingle(),
-          supabase
-            .from("assignments")
-            .select("id, title, task_type, share_slug, time_limit_minutes")
-            .eq("class_id", student.class_id)
-            .eq("is_active", true)
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("submissions")
-            .select(
-              "id, assignment_id, word_count, overall_band, status, public_report_slug, created_at"
-            )
-            .eq("student_id", student.id)
-            .order("created_at", { ascending: false }),
-        ]);
+      const [
+        { data: cls },
+        { data: classAssignments },
+        { data: studentSubs },
+        classQuizzesRes,
+        studentAttemptsRes,
+      ] = await Promise.all([
+        supabase
+          .from("classes")
+          .select("name")
+          .eq("id", student.class_id)
+          .maybeSingle(),
+        supabase
+          .from("assignments")
+          .select("id, title, task_type, share_slug, time_limit_minutes")
+          .eq("class_id", student.class_id)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("submissions")
+          .select(
+            "id, assignment_id, word_count, overall_band, status, public_report_slug, created_at"
+          )
+          .eq("student_id", student.id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("skill_quizzes")
+          .select("id, skill, title, share_slug, time_limit_minutes")
+          .eq("class_id", student.class_id)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("skill_attempts")
+          .select("quiz_id, correct_count, total_questions, band_score")
+          .eq("student_id", student.id)
+          .order("created_at", { ascending: false }),
+      ]);
 
       if (cls?.name) className = cls.name;
 
@@ -135,6 +153,38 @@ export default async function StudentDashboardPage() {
           public_report_slug: s.public_report_slug,
           created_at: s.created_at,
         }));
+
+      if (!classQuizzesRes.error) {
+        const latestAttemptByQuiz = new Map<
+          string,
+          { correct_count: number; total_questions: number; band_score: number }
+        >();
+        if (!studentAttemptsRes.error) {
+          for (const att of studentAttemptsRes.data ?? []) {
+            if (!latestAttemptByQuiz.has(att.quiz_id)) {
+              latestAttemptByQuiz.set(att.quiz_id, {
+                correct_count: Number(att.correct_count ?? 0),
+                total_questions: Number(att.total_questions ?? 1),
+                band_score: Number(att.band_score ?? 0),
+              });
+            }
+          }
+        }
+
+        skillQuizzes = (classQuizzesRes.data ?? []).map((q) => {
+          const att = latestAttemptByQuiz.get(q.id);
+          return {
+            id: String(q.id),
+            skill: q.skill === "LISTENING" ? "LISTENING" : "READING",
+            title: String(q.title),
+            share_slug: String(q.share_slug),
+            time_limit_minutes: Number(q.time_limit_minutes ?? 20),
+            latest_band: att ? att.band_score : null,
+            latest_correct: att ? att.correct_count : null,
+            latest_total: att ? att.total_questions : null,
+          };
+        });
+      }
     }
   }
 
@@ -153,6 +203,7 @@ export default async function StudentDashboardPage() {
           mustChangePassword={mustChangePassword}
           assignments={assignments}
           submissions={submissions}
+          skillQuizzes={skillQuizzes}
         />
       </main>
     </div>

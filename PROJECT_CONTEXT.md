@@ -40,13 +40,15 @@
 - `/dashboard/grade/preview` — Bản dùng thử Bàn duyệt 30s (có banner vàng DEMO).
 - `/dashboard/billing` — Nạp lượt & gói VietQR (tự hiện banner DEMO khi chưa cấu hình `VIETQR_ACCOUNT_NO` / `SEPAY_WEBHOOK_SECRET`).
 - `/student/dashboard` — Cổng Học sinh (bài cần làm, lịch sử điểm đã duyệt, đổi mật khẩu lần đầu).
-- `/exam/[slug]` — Phòng thi chống gian lận (HMAC-SHA256 token, chặn copy-paste, đếm chuyển tab, OCR bài viết tay).
+- `/exam/[slug]` — Phòng thi Writing chống gian lận (HMAC-SHA256 token, chặn copy-paste, đếm chuyển tab, OCR bài viết tay).
+- `/quiz/[slug]` — Phòng thi IELTS Reading & Listening (Split-Screen Reading / Audio Listening, chấm 0 giây chuẩn Band IDP/BC, không lộ đáp án xuống client).
 - `/report/[slug]` — Phiếu báo cáo Phụ huynh công khai (chỉ mở khi `TEACHER_APPROVED`, lọc sạch PII) + xuất ảnh Thẻ Zalo 1080×1350px.
 
 ### API Endpoints (`src/app/api/`)
 - Auth: `/api/auth/register`, `/api/auth/signout`, `/auth/callback`
 - Classes & Students: `/api/classes`, `/api/classes/[id]`, `/api/classes/[id]/students`, `/api/classes/[id]/students/[studentId]/reset-password`
 - Prompt Library & OCR (V3.1): `/api/prompts` (GET/POST/DELETE), `/api/prompts/extract` (POST PDF/DOCX/TXT/Image)
+- Reading & Listening (V3.2): `/api/quizzes` (GET/POST), `/api/quizzes/[slug]/submit` (POST tự chấm 0s)
 - Dashboard & Grading: `/api/dashboard` (POST tạo đề, PATCH brand + `teacher_style_note`), `/api/grade` (auto-inject `teacher_style_note`), `/api/demo/grade`, `/api/submissions/[id]/approve`
 - Exam & Billing: `/api/exam/[slug]/start`, `/api/exam/[slug]/submit`, `/api/exam/[slug]/ocr`, `/api/webhooks/sepay`
 
@@ -54,13 +56,9 @@
 
 ## 4. Trạng thái Tiến độ & Roadmap
 - **V2 (GĐ 0 ➔ GĐ 5):** **HOÀN THÀNH 100%** & đã Deploy Production (`https://cograde-vn.vercel.app`), tối ưu Mobile-first (Bottom Tab Bar, Master-Detail, Studio Pane Switcher).
-- **V3.1 (ĐÃ HOÀN THÀNH — 50/50 tests PASS):** Tài liệu & sơ đồ Mermaid tại `ghi-chu/features/v3.1-prompt-bank-style-batch.md`.
-  1. **Module 1:** Ngân hàng 24 Đề mẫu IELTS + Upload/OCR đề từ PDF, DOCX, TXT, Ảnh + Kho Tài liệu Đề (`teacher_prompts`).
-  2. **Module 2:** Teacher Style Note (3 preset 1-click, lưu DB & tự bơm vào 4 AI Agents).
-  3. **Module 3:** Chấm nháp AI hàng loạt (Batch AI Grading) ngay trong `/dashboard/classes/[id]`.
-  - *Lưu ý DB:* Chạy file `supabase/migrations/002_v3_1_prompts_and_style.sql` trên Supabase SQL Editor để kích hoạt bảng `teacher_prompts` và cột `teachers.teacher_style_note` (code đã có fallback an toàn nếu chưa chạy).
-- **V3.2 ➔ V3.4 (Kế tiếp trên Trello `🚀 Roadmap V3`):**
-  - V3.2: Mở rộng IELTS Reading & Listening (tự chấm 40 câu).
+- **V3.1 (ĐÃ HOÀN THÀNH):** Tài liệu & sơ đồ Mermaid tại `ghi-chu/features/v3.1-prompt-bank-style-batch.md` (Migration `002_v3_1_prompts_and_style.sql`).
+- **V3.2 (ĐÃ HOÀN THÀNH — 53/53 tests PASS):** IELTS Reading & Listening tự chấm 0 giây theo thang Band IDP/BC (`ghi-chu/features/v3.2-reading-listening.md`, Migration `003_v3_2_reading_listening.sql`).
+- **V3.3 ➔ V3.4 (Kế tiếp trên Trello `🚀 Roadmap V3`):**
   - V3.3: IELTS Speaking AI (thu âm & chấm 4 tiêu chí).
   - V3.4: Hàng chờ gửi Zalo hàng loạt qua Zalo OA / ZNS chính chủ.
 

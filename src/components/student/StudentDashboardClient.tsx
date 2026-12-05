@@ -42,6 +42,17 @@ export interface StudentSubmissionItem {
   created_at: string;
 }
 
+export interface StudentSkillQuizItem {
+  id: string;
+  skill: "READING" | "LISTENING";
+  title: string;
+  share_slug: string;
+  time_limit_minutes: number;
+  latest_band: number | null;
+  latest_correct: number | null;
+  latest_total: number | null;
+}
+
 interface StudentDashboardClientProps {
   studentName: string;
   username: string;
@@ -50,6 +61,7 @@ interface StudentDashboardClientProps {
   mustChangePassword: boolean;
   assignments: StudentAssignmentItem[];
   submissions: StudentSubmissionItem[];
+  skillQuizzes?: StudentSkillQuizItem[];
 }
 
 export function StudentDashboardClient({
@@ -60,6 +72,7 @@ export function StudentDashboardClient({
   mustChangePassword,
   assignments,
   submissions,
+  skillQuizzes = [],
 }: StudentDashboardClientProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -297,6 +310,56 @@ export function StudentDashboardClient({
           </CardContent>
         </Card>
       </div>
+
+      {/* IELTS Reading & Listening Quizzes assigned to student's class */}
+      {skillQuizzes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <BookOpenCheck className="h-4 w-4 text-[var(--brand-accent-ink)]" />
+              Bài luyện IELTS Reading &amp; Listening ({skillQuizzes.length})
+            </CardTitle>
+            <CardDescription>
+              Làm bài kiểu thi máy và nhận ngay Band điểm + giải thích chi tiết sau khi nộp.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {skillQuizzes.map((qz) => (
+              <div
+                key={qz.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">
+                      {qz.skill === "LISTENING" ? "Listening" : "Reading"}
+                    </Badge>
+                    <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                      {qz.title}
+                    </span>
+                    {qz.latest_band != null && (
+                      <Badge variant="emerald">
+                        Band {qz.latest_band.toFixed(1)} ({qz.latest_correct}/{qz.latest_total})
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    Thời gian: {qz.time_limit_minutes} phút
+                  </p>
+                </div>
+
+                <Link
+                  href={`/quiz/${qz.share_slug}`}
+                  className="cg-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-on-primary)]"
+                >
+                  {qz.latest_band != null ? "Làm lại bài" : "Bắt đầu làm bài"}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
