@@ -115,6 +115,18 @@ export async function POST(
       studentId = String(stRow.id);
       studentName = String(stRow.full_name || studentName);
     }
+  } else if (!studentId && task.class_id && studentNameInput) {
+    // Fallback: match student by full_name inside the same class when submitting via direct link
+    const { data: matchedStudent } = await admin
+      .from("students")
+      .select("id, full_name")
+      .eq("class_id", task.class_id)
+      .ilike("full_name", studentNameInput)
+      .maybeSingle();
+    if (matchedStudent) {
+      studentId = String(matchedStudent.id);
+      studentName = String(matchedStudent.full_name);
+    }
   }
 
   let aiDraft: SpeakingEvaluation | null = null;
@@ -175,20 +187,24 @@ export async function POST(
     }
   }
 
-  const { error: insertErr } = await admin.from("speaking_submissions").insert({
-    task_id: task.id,
-    class_id: task.class_id,
-    teacher_id: task.teacher_id,
-    student_id: studentId,
-    student_name_input: studentName,
-    transcript_text: transcriptText,
-    duration_seconds: durationSeconds,
-    ai_draft_json: aiDraft,
-    overall_band: overallBand,
-    status,
-  });
+  const { data: insertedSub, error: insertErr } = await admin
+    .from("speaking_submissions")
+    .insert({
+      task_id: task.id,
+      class_id: task.class_id,
+      teacher_id: task.teacher_id,
+      student_id: studentId,
+      student_name_input: studentName,
+      transcript_text: transcriptText,
+      duration_seconds: durationSeconds,
+      ai_draft_json: aiDraft,
+      overall_band: overallBand,
+      status,
+    })
+    .select("id")
+    .single();
 
-  if (insertErr) {
+  if (insertErr || !insertedSub) {
     return NextResponse.json(
       {
         ok: false,
@@ -199,6 +215,27 @@ export async function POST(
       },
       { status: 500 }
     );
+  }
+
+  // Persist raw audio in private Supabase Storage bucket so Teacher can play it back
+  try {
+    await admin.storage.createBucket("speaking-audio", {
+      public: false,
+      fileSizeLimit: 10 * 1024 * 1024,
+    });
+  } catch {
+    // Ignore if bucket already exists
+  }
+
+  try {
+    await admin.storage
+      .from("speaking-audio")
+      .upload(`${task.teacher_id}/${insertedSub.id}`, buffer, {
+        contentType: detected.mimeType,
+        upsert: true,
+      });
+  } catch {
+    // Non-fatal: submission & transcript are already persisted in Postgres
   }
 
   return NextResponse.json({

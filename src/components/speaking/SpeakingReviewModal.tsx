@@ -29,6 +29,7 @@ export function SpeakingReviewModal({
   onApproved,
 }: SpeakingReviewModalProps) {
   const [evalState, setEvalState] = useState<SpeakingEvaluation>(initialEvaluation);
+  const [audioUnavailable, setAudioUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedOk, setSavedOk] = useState(false);
@@ -147,6 +148,26 @@ export function SpeakingReviewModal({
         </div>
 
         <div className="mt-4 space-y-5">
+          {/* Student Voice Playback from private Supabase Storage */}
+          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+              Nghe lại bản thu âm của học sinh
+            </p>
+            {audioUnavailable ? (
+              <p className="text-xs text-[var(--ink-muted)]">
+                Bản thu âm này được nộp trước khi bật lưu trữ Audio (vui lòng xem Transcript bên dưới hoặc yêu cầu học sinh thu lại bản mới).
+              </p>
+            ) : (
+              <audio
+                controls
+                preload="metadata"
+                src={`/api/speaking/submissions/${encodeURIComponent(submissionId)}/audio`}
+                onError={() => setAudioUnavailable(true)}
+                className="w-full"
+              />
+            )}
+          </div>
+
           {/* Transcript */}
           <div>
             <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">

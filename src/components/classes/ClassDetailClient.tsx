@@ -1309,65 +1309,123 @@ export function ClassDetailClient({
               ) : (
                 <div className="space-y-3">
                   {speakingTasks.map((t) => {
-                    const count = speakingSubmissions.filter(
+                    const taskSubs = speakingSubmissions.filter(
                       (s) => s.task_id === t.id
-                    ).length;
+                    );
                     return (
                       <div
                         key={t.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                        className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
                       >
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">
-                              {t.part.replace("_", " ")}
-                            </Badge>
-                            <span className="font-semibold text-sm text-[var(--ink-primary)]">
-                              {t.title}
-                            </span>
-                            <Badge variant="emerald">{count} bài thu âm</Badge>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="secondary">
+                                {t.part.replace("_", " ")}
+                              </Badge>
+                              <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                                {t.title}
+                              </span>
+                              <Badge variant="emerald">
+                                {taskSubs.length} bài thu âm
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                              Chuẩn bị: {t.prep_seconds}s · Thu tối đa:{" "}
+                              {t.max_record_seconds}s
+                            </p>
                           </div>
-                          <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                            Chuẩn bị: {t.prep_seconds}s · Thu tối đa:{" "}
-                            {t.max_record_seconds}s
-                          </p>
+
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(
+                                    `${window.location.origin}/speak/${t.share_slug}`
+                                  );
+                                  setCopiedSlug(t.share_slug);
+                                  setTimeout(() => setCopiedSlug(null), 2000);
+                                } catch {
+                                  // ignore
+                                }
+                              }}
+                            >
+                              {copiedSlug === t.share_slug ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                              {copiedSlug === t.share_slug
+                                ? "Đã copy link!"
+                                : "Copy link thu âm"}
+                            </Button>
+                            <Link
+                              href={`/speak/${t.share_slug}`}
+                              target="_blank"
+                              className="cg-pressable inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-hairline)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                            >
+                              Mở phòng thu
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(
-                                  `${window.location.origin}/speak/${t.share_slug}`
-                                );
-                                setCopiedSlug(t.share_slug);
-                                setTimeout(() => setCopiedSlug(null), 2000);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                          >
-                            {copiedSlug === t.share_slug ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                            {copiedSlug === t.share_slug
-                              ? "Đã copy link!"
-                              : "Copy link thu âm"}
-                          </Button>
-                          <Link
-                            href={`/speak/${t.share_slug}`}
-                            target="_blank"
-                            className="cg-pressable inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-hairline)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-                          >
-                            Mở phòng thu
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
+                        {/* List all submitted Speaking recordings directly under this task */}
+                        {taskSubs.length > 0 && (
+                          <div className="mt-3 space-y-2 border-t border-[var(--border-hairline)] pt-3">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                              Bài thu âm đã nộp ({taskSubs.length})
+                            </p>
+                            {taskSubs.map((sp) => (
+                              <div
+                                key={sp.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold text-[var(--ink-primary)]">
+                                      {sp.student_name_input}
+                                    </span>
+                                    {sp.overall_band != null && (
+                                      <Badge variant="emerald">
+                                        Band {sp.overall_band.toFixed(1)}
+                                      </Badge>
+                                    )}
+                                    <Badge
+                                      variant={
+                                        sp.status === "TEACHER_APPROVED"
+                                          ? "praise"
+                                          : "vocab"
+                                      }
+                                    >
+                                      {sp.status === "TEACHER_APPROVED"
+                                        ? "Đã duyệt"
+                                        : sp.status === "AI_GRADED"
+                                          ? "AI đã chấm nháp"
+                                          : "Chờ GV nghe & chấm"}
+                                    </Badge>
+                                  </div>
+                                  <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                                    Thời lượng: {sp.duration_seconds}s · Nộp lúc{" "}
+                                    {new Date(sp.created_at).toLocaleString("vi-VN")}
+                                  </p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => setReviewingSpeaking(sp)}
+                                >
+                                  {sp.status === "TEACHER_APPROVED"
+                                    ? "Nghe & Sửa điểm"
+                                    : "Nghe & Duyệt 30s"}
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1404,67 +1462,94 @@ export function ClassDetailClient({
               ) : (
                 <div className="space-y-3">
                   {skillQuizzes.map((qz) => {
-                    const attemptCount = skillAttempts.filter(
+                    const quizAttempts = skillAttempts.filter(
                       (a) => a.quiz_id === qz.id
-                    ).length;
+                    );
                     return (
                       <div
                         key={qz.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                        className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
                       >
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">
-                              {qz.skill === "LISTENING" ? "Listening" : "Reading"}
-                            </Badge>
-                            <span className="font-semibold text-sm text-[var(--ink-primary)]">
-                              {qz.title}
-                            </span>
-                            <Badge variant="emerald">
-                              {attemptCount} lượt làm · {qz.question_count} câu
-                            </Badge>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="secondary">
+                                {qz.skill === "LISTENING" ? "Listening" : "Reading"}
+                              </Badge>
+                              <span className="font-semibold text-sm text-[var(--ink-primary)]">
+                                {qz.title}
+                              </span>
+                              <Badge variant="emerald">
+                                {quizAttempts.length} lượt làm · {qz.question_count} câu
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                              Thời gian: {qz.time_limit_minutes} phút · Tạo ngày{" "}
+                              {new Date(qz.created_at).toLocaleDateString("vi-VN")}
+                            </p>
                           </div>
-                          <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                            Thời gian: {qz.time_limit_minutes} phút · Tạo ngày{" "}
-                            {new Date(qz.created_at).toLocaleDateString("vi-VN")}
-                          </p>
+
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(
+                                    `${window.location.origin}/quiz/${qz.share_slug}`
+                                  );
+                                  setCopiedSlug(qz.share_slug);
+                                  setTimeout(() => setCopiedSlug(null), 2000);
+                                } catch {
+                                  // ignore
+                                }
+                              }}
+                            >
+                              {copiedSlug === qz.share_slug ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                              {copiedSlug === qz.share_slug
+                                ? "Đã copy link!"
+                                : "Copy link làm bài"}
+                            </Button>
+                            <Link
+                              href={`/quiz/${qz.share_slug}`}
+                              target="_blank"
+                              className="cg-pressable inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-hairline)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                            >
+                              Mở bài
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(
-                                  `${window.location.origin}/quiz/${qz.share_slug}`
-                                );
-                                setCopiedSlug(qz.share_slug);
-                                setTimeout(() => setCopiedSlug(null), 2000);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                          >
-                            {copiedSlug === qz.share_slug ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                            {copiedSlug === qz.share_slug
-                              ? "Đã copy link!"
-                              : "Copy link làm bài"}
-                          </Button>
-                          <Link
-                            href={`/quiz/${qz.share_slug}`}
-                            target="_blank"
-                            className="cg-pressable inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-hairline)] px-3 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-                          >
-                            Mở bài
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
+                        {quizAttempts.length > 0 && (
+                          <div className="mt-3 space-y-1.5 border-t border-[var(--border-hairline)] pt-3">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                              Lượt làm bài gần đây ({quizAttempts.length})
+                            </p>
+                            {quizAttempts.map((att) => (
+                              <div
+                                key={att.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2 text-xs"
+                              >
+                                <span>
+                                  <strong>{att.student_name_input}</strong> · Đúng{" "}
+                                  {att.correct_count}/{att.total_questions} câu ·{" "}
+                                  <span className="text-[var(--ink-muted)]">
+                                    {new Date(att.created_at).toLocaleString("vi-VN")}
+                                  </span>
+                                </span>
+                                <Badge variant="emerald">
+                                  Band {att.band_score.toFixed(1)}
+                                </Badge>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
